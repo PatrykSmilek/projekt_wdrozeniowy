@@ -479,12 +479,18 @@
       <header id="header">
         <span id="brand">&gt;&gt;&nbsp; SHADOW ACCESS</span>
         <span id="level-label">POZIOM 01 : BRAMA</span>
+        <div id="user-area" style="display:flex;gap:12px;align-items:center;">
+          <span id="user-info" style="font-size:13px;color:var(--txt-mid);">Niezalogowany</span>
+          <button id="btn-continue" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;">Kontynuuj</button>
+          <button id="btn-save" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;">Zapisz postęp</button>
+          <button id="btn-logout" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--txt-mid);">Wyloguj</button>
+        </div>
       </header>
 
 
       <div id="score-widget" aria-live="polite">
         <span id="score-label">SECURITY SCORE</span>
-        <span id="score-value" style="color:var(--danger)">0 / 200</span>
+        <span id="score-value" style="color:var(--danger)">0 / 300</span>
       </div>
 
 
@@ -518,6 +524,64 @@
           <p class="hint">Kliknij opcję, aby podjąć decyzję</p>
         </div>
 
+        <!-- DODATKOWE PYTANIA (5) -->
+        <div id="screen-q1" class="panel hidden">
+          <div class="situation-tag">1 / 5 &nbsp;PYTANIE BEZPIECZEŃSTWA</div>
+          <p class="scenario-text">Masz otrzymać e‑mail od „działu IT” z prośbą o podanie hasła. Co robisz?</p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="handleQuestion(1,false)">A &nbsp;&mdash;&nbsp; Podajesz hasło</button>
+            <button class="btn-choice" onclick="handleQuestion(1,true)">B &nbsp;&mdash;&nbsp; Nie podajesz, zgłaszasz do IT</button>
+          </div>
+        </div>
+
+        <div id="screen-q2" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">2 / 5 &nbsp;PYTANIE BEZPIECZEŃSTWA</div>
+          <p class="scenario-text">Ktoś prosi Cię o wejście przez drzwi bez użycia karty. Co robisz?</p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="handleQuestion(2,false)">A &nbsp;&mdash;&nbsp; Trzymasz drzwi i wpuszczasz</button>
+            <button class="btn-choice" onclick="handleQuestion(2,true)">B &nbsp;&mdash;&nbsp; Prośisz o użycie karty</button>
+          </div>
+        </div>
+
+        <div id="screen-q3" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">3 / 5 &nbsp;PYTANIE BEZPIECZEŃSTWA</div>
+          <p class="scenario-text">Kolega prosi o Twój laptop „tylko na chwilę”. Co robisz?</p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="handleQuestion(3,false)">A &nbsp;&mdash;&nbsp; Dajesz laptopa bez hasła</button>
+            <button class="btn-choice" onclick="handleQuestion(3,true)">B &nbsp;&mdash;&nbsp; Odmawiasz, używasz oficjalnych narzędzi</button>
+          </div>
+        </div>
+
+        <div id="screen-q4" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">4 / 5 &nbsp;PYTANIE BEZPIECZEŃSTWA</div>
+          <p class="scenario-text">Na stronie do zmiany ustawień konta brak kłódki (HTTPS). Co robisz?</p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="handleQuestion(4,false)">A &nbsp;&mdash;&nbsp; Kontynuujesz, strona wygląda znajomo</button>
+            <button class="btn-choice" onclick="handleQuestion(4,true)">B &nbsp;&mdash;&nbsp; Przerywasz i sprawdzasz adres</button>
+          </div>
+        </div>
+
+        <div id="screen-q5" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">5 / 5 &nbsp;PYTANIE BEZPIECZEŃSTWA</div>
+          <p class="scenario-text">Znajdujesz nieznany pendrive na parkingu. Co robisz?</p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="handleQuestion(5,false)">A &nbsp;&mdash;&nbsp; Podłączasz, by zobaczyć zawartość</button>
+            <button class="btn-choice" onclick="handleQuestion(5,true)">B &nbsp;&mdash;&nbsp; Przekazujesz do IT/bezpieczeństwa</button>
+          </div>
+        </div>
+
         <!-- SCREEN 2: ZŁA DECYZJA -->
         <div id="screen-bad" class="panel hidden">
 
@@ -535,8 +599,8 @@
           </p>
 
           <div class="knowledge-box">
-            <div class="k-title">&#128218; &nbsp;PIGUŁKA WIEDZY: TAILGATING</div>
-            <p>
+            <div id="kb-title" class="k-title">&#128218; &nbsp;PIGUŁKA WIEDZY: TAILGATING</div>
+            <p id="kb-body">
               Tailgating (podążanie &ldquo;w ogon&rdquo;) to atak socjotechniczny,
               w którym nieuprawniona osoba wchodzi do chronionej strefy za
               autoryzowanym pracownikiem. Każdy pracownik
@@ -588,9 +652,233 @@
     // Shadow Access – Poziom 01: Brama
     // Architektura: Phaser = tło | HTML/CSS = UI | JS = logika
 
-    // Wynik: 0–200 pkt (4 levele × 50 pkt)
+    // --- PERSISTENCJA UŻYTKOWNIKA (remote + local fallback) ---
+    const STORAGE_KEY = 'shadow_access_state_v1';
+    const API_BASE = 'http://localhost:3000/api';
+    let currentUser = null; // { name }
+    let currentScreen = 'screen-scenario';
+
+    function saveStateLocal(state) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (e) { console.warn('Nie można zapisać stanu lokalnie', e); }
+    }
+
+    function loadStateLocal() {
+      try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return null; return JSON.parse(raw); }
+      catch (e) { console.warn('Błąd wczytywania stanu lokalnie', e); return null; }
+    }
+
+    async function loadStateRemote(username) {
+      try {
+        const response = await fetch(`${API_BASE}/progress/${encodeURIComponent(username)}`);
+        if (!response.ok) return null;
+        return await response.json();
+      } catch (e) {
+        console.warn('Błąd wczytywania stanu z serwera', e);
+        return null;
+      }
+    }
+
+    async function saveStateRemote(username, securityScore, screen) {
+      try {
+        await fetch(`${API_BASE}/progress`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, security_score: securityScore, currentScreen: screen })
+        });
+      } catch (e) {
+        console.warn('Błąd zapisu stanu na serwerze', e);
+      }
+    }
+
+    function clearState() { localStorage.removeItem(STORAGE_KEY); }
+
+    function saveState() {
+      const state = { user: currentUser, security_score, currentScreen };
+      saveStateLocal(state);
+      if (currentUser) saveStateRemote(currentUser.name, security_score, currentScreen);
+      flashToast('Zapisano postęp.');
+    }
+
+    function flashToast(text){ const old = document.getElementById('toast-msg'); if(old) old.remove(); const el = document.createElement('div'); el.id='toast-msg'; el.textContent=text; el.style.position='absolute'; el.style.right='18px'; el.style.bottom='18px'; el.style.padding='8px 12px'; el.style.background='rgba(10,14,26,0.9)'; el.style.color='var(--txt)'; el.style.border='1px solid rgba(255,255,255,0.04)'; el.style.borderRadius='8px'; el.style.zIndex=60; document.body.appendChild(el); setTimeout(()=>el.remove(),2200); }
+
+    // Modal logowania i inicjalizacja użytkownika
+    function showLoginModal() {
+      const wrapper = document.createElement('div');
+      wrapper.id = 'login-modal';
+      wrapper.style.position = 'fixed';
+      wrapper.style.inset = '0';
+      wrapper.style.display = 'flex';
+      wrapper.style.alignItems = 'center';
+      wrapper.style.justifyContent = 'center';
+      wrapper.style.zIndex = 60;
+
+      wrapper.innerHTML = `
+        <div class="panel" style="max-width:420px;width:90%;text-align:left;">
+          <div style="font-size:18px;font-weight:800;color:var(--blue);margin-bottom:8px;">Witaj w Shadow Access</div>
+          <p style="color:var(--txt-mid);margin-bottom:14px;">Podaj swoje imię, aby zapisać i kontynuować postęp między sesjami.</p>
+          <input id="login-name" placeholder="Twoje imię" style="width:100%;padding:12px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.05);margin-bottom:12px;background:transparent;color:var(--txt);" />
+          <div style="display:flex;gap:10px;justify-content:flex-end;">
+            <button id="login-start" class="btn-retry">Rozpocznij</button>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(wrapper);
+
+      document.getElementById('login-start').addEventListener('click', async () => {
+        const name = document.getElementById('login-name').value.trim() || 'Użytkownik';
+        currentUser = { name };
+        document.getElementById('user-info').textContent = name;
+        document.getElementById('btn-save').classList.remove('hidden');
+        document.getElementById('btn-logout').classList.remove('hidden');
+        document.getElementById('btn-continue').classList.remove('hidden');
+        wrapper.remove();
+
+        const remote = await loadStateRemote(name);
+        if (remote) {
+          applyLoadedState({
+            user: currentUser,
+            security_score: remote.security_score,
+            currentScreen: remote.current_screen
+          });
+          saveStateLocal({ user: currentUser, security_score: remote.security_score, currentScreen: remote.current_screen });
+          flashToast('Wczytano postęp z bazy danych.');
+        } else {
+          saveState();
+        }
+      });
+    }
+
+    function applyLoadedState(state) {
+      if (!state) return;
+      if (state.user) {
+        currentUser = state.user;
+        document.getElementById('user-info').textContent = currentUser.name;
+        document.getElementById('btn-save').classList.remove('hidden');
+        document.getElementById('btn-logout').classList.remove('hidden');
+        document.getElementById('btn-continue').classList.remove('hidden');
+      }
+      if (typeof state.security_score === 'number') {
+        security_score = state.security_score;
+        updateScore();
+      }
+      if (state.currentScreen) {
+        currentScreen = state.currentScreen;
+        document.getElementById('screen-scenario').classList.add('hidden');
+        document.getElementById('screen-bad').classList.add('hidden');
+        document.getElementById('screen-good').classList.add('hidden');
+        const el = document.getElementById(state.currentScreen);
+        if (el) el.classList.remove('hidden');
+      }
+      if (currentScreen === 'screen-good') {
+        renderGoodScreen();
+      }
+      const fill = document.getElementById('progress-fill');
+      fill.style.width = (security_score / TOTAL_MAX * 100) + '%';
+      fill.style.background = security_score > Math.round(0.7 * TOTAL_MAX) ? 'var(--success)'
+               : security_score > Math.round(0.4 * TOTAL_MAX)  ? 'var(--warn)'
+               : 'var(--danger)';
+    }
+
+    function renderGoodScreen() {
+      document.getElementById('score-summary').textContent =
+        'Wynik po Poziomie 01: ' + security_score + ' / ' + TOTAL_MAX + '  ·  +50 pkt za dobrą decyzję';
+    }
+
+    function initUserFlow() {
+      const saved = loadStateLocal();
+      if (saved && saved.user && saved.user.name) {
+        applyLoadedState(saved);
+      } else {
+        showLoginModal();
+      }
+
+      document.getElementById('btn-continue').addEventListener('click', async () => {
+        if (currentUser && currentUser.name) {
+          const remote = await loadStateRemote(currentUser.name);
+          if (remote) {
+            applyLoadedState({ user: currentUser, security_score: remote.security_score, currentScreen: remote.current_screen });
+            flashToast('Pobrano postęp z bazy danych.');
+            return;
+          }
+        }
+        const saved = loadStateLocal(); if (saved) applyLoadedState(saved);
+      });
+
+      document.getElementById('btn-save').addEventListener('click', () => {
+        if (!currentUser) return showLoginModal(); saveState();
+      });
+
+      document.getElementById('btn-logout').addEventListener('click', () => { clearState(); location.reload(); });
+    }
+
+    // Wynik: 0–300 pkt (6 pytan × 50 pkt)
+    const TOTAL_MAX = 300;
     let security_score = 0;
     let bgScene = null; // referencja do sceny Phaser (flash kamera)
+
+    function showScreen(id) {
+      // ukryj wszystkie ekrany paneli, pokaż wybrany
+      const panels = document.querySelectorAll('.panel');
+      panels.forEach(p => p.classList.add('hidden'));
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+      currentScreen = id;
+    }
+
+    // Obsługa pytań (index: 1..5)
+    function showKnowledgeForQuestion(index) {
+      const title = document.getElementById('kb-title');
+      const body = document.getElementById('kb-body');
+      if (!title || !body) return;
+      switch(index) {
+        case 1:
+          title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY: PHISHING';
+          body.innerHTML = 'Phishing to próba wyłudzenia danych (np. hasła) przez fałszywe e‑maile. <strong>Nie podawaj hasła</strong>, sprawdź nadawcę, adresy linków i zgłoś podejrzany e‑mail do działu IT.';
+          break;
+        case 2:
+          title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY: TAILGATING';
+          body.innerHTML = 'Tailgating polega na wejściu za autoryzowaną osobą bez użycia karty. Proś o okazanie karty lub poproś o samodzielne odbicie — nawet znajomi muszą użyć swojej karty.';
+          break;
+        case 3:
+          title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY: OCHRON A URZĄDZEŃ';
+          body.innerHTML = 'Nie przekazuj laptopa bez nadzoru ani bez hasła. Używaj oficjalnych narzędzi zdalnego wsparcia i zgłaszaj prośby o dostęp do działu IT.';
+          break;
+        case 4:
+          title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY: HTTPS I CERTYFIKATY';
+          body.innerHTML = 'Brak kłódki oznacza brak szyfrowania (HTTPS). Nie wpisuj wrażliwych danych i sprawdź adres strony — lepiej przerwać i zgłosić do IT.';
+          break;
+        case 5:
+          title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY: NIEZNANE NOŚNIKI';
+          body.innerHTML = 'Nie podłączaj znalezionego pendrive’a do służbowego komputera. Zgłoś znalezisko do działu IT/bezpieczeństwa — nośniki mogą zawierać złośliwe oprogramowanie.';
+          break;
+        default:
+          title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY';
+          body.innerHTML = 'Dobra praktyka bezpieczeństwa: zawsze weryfikuj prośby, nie udostępniaj poświadczeń i zgłaszaj incydenty.';
+      }
+    }
+    function handleQuestion(index, isGood) {
+      if (isGood) {
+        security_score = Math.min(TOTAL_MAX, security_score + 50);
+        updateScore();
+        // jeżeli to nie ostatnie pytanie, przejdź dalej
+        if (index < 5) {
+          showScreen('screen-q' + (index + 1));
+        } else {
+          // koniec wszystkich pytań — pokaż ekran końcowy
+          showScreen('screen-good');
+          renderGoodScreen();
+          if (currentUser) saveState();
+        }
+        triggerFlash('green'); if (bgScene) bgScene.flashGreen();
+      } else {
+        // zła decyzja — pokaż ekran naruszenia z pigułką wiedzy zależną od pytania
+        showKnowledgeForQuestion(index);
+        showScreen('screen-bad');
+        triggerFlash('red'); if (bgScene) bgScene.flashRed();
+      }
+    }
 
     // --- PHASER: scena tła ---
     class BackgroundScene extends Phaser.Scene {
@@ -659,12 +947,12 @@
 
     // --- LOGIKA GRY ---
 
-    // Progi: >140 zielony | >80 żółty | ≤80 czerwony
+    // Progi: 70% zielony | 40% żółty | poniżej czerwony
     function updateScore() {
       const el = document.getElementById('score-value');
-      el.textContent = security_score + ' / 200';
-      el.style.color = security_score > 140 ? 'var(--success)'
-                     : security_score > 80  ? 'var(--warn)'
+      el.textContent = security_score + ' / ' + TOTAL_MAX;
+      el.style.color = security_score > Math.round(0.7 * TOTAL_MAX) ? 'var(--success)'
+                     : security_score > Math.round(0.4 * TOTAL_MAX) ? 'var(--warn)'
                      : 'var(--danger)';
     }
 
@@ -681,34 +969,35 @@
 
       document.getElementById('screen-scenario').classList.add('hidden');
       document.getElementById('screen-bad').classList.remove('hidden');
+      currentScreen = 'screen-bad';
 
       triggerFlash('red');
       if (bgScene) bgScene.flashRed();
     }
 
-    // DOBRA DECYZJA – +50 pkt, max 200
+    // DOBRA DECYZJA – +50 pkt, startuje dodatkowe pytania
     function handleGoodChoice() {
-      security_score = Math.min(200, security_score + 50);
+      security_score = Math.min(TOTAL_MAX, security_score + 50);
       updateScore();
 
-      document.getElementById('screen-scenario').classList.add('hidden');
-      document.getElementById('screen-good').classList.remove('hidden');
-
+      // zamiast kończyć poziom, przechodzimy do serii pytań: screen-q1
+      showScreen('screen-q1');
 
       document.getElementById('score-summary').textContent =
-        'Wynik po Poziomie 01: ' + security_score + ' / 200  ·  +50 pkt za dobrą decyzję';
+        'Wynik: ' + security_score + ' / ' + TOTAL_MAX + '  ·  +50 pkt za dobrą decyzję';
 
-      // Pasek: frakcja z 200; timeout wymagany dla CSS transition
+      // Pasek: frakcja z TOTAL_MAX; timeout wymagany dla CSS transition
       setTimeout(() => {
         const fill = document.getElementById('progress-fill');
-        fill.style.width = (security_score / 200 * 100) + '%';
-        fill.style.background = security_score > 140 ? 'var(--success)'
-                               : security_score > 80  ? 'var(--warn)'
+        fill.style.width = (security_score / TOTAL_MAX * 100) + '%';
+        fill.style.background = security_score > Math.round(0.7 * TOTAL_MAX) ? 'var(--success)'
+                               : security_score > Math.round(0.4 * TOTAL_MAX) ? 'var(--warn)'
                                : 'var(--danger)';
       }, 60);
 
       triggerFlash('green');
       if (bgScene) bgScene.flashGreen();
+      if (currentUser) saveState();
     }
 
     // RESET – wraca do ekranu wyboru, wynik = 0
@@ -719,12 +1008,16 @@
       document.getElementById('screen-bad').classList.add('hidden');
       document.getElementById('screen-good').classList.add('hidden');
       document.getElementById('screen-scenario').classList.remove('hidden');
-
+      currentScreen = 'screen-scenario';
 
       const fill = document.getElementById('progress-fill');
       fill.style.width = '0%';
     }
-
+    
+    // Uruchomienie logiki użytkownika po załadowaniu DOM
+    document.addEventListener('DOMContentLoaded', () => {
+      initUserFlow();
+    });
   </script>
 </body>
 </html>
