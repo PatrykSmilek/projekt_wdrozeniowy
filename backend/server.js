@@ -21,6 +21,28 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL || 'postgres://shadow:shadowpass@localhost:5432/shadow_access',
 });
 
+async function ensureSchema() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_progress (
+      id SERIAL PRIMARY KEY,
+      username TEXT NOT NULL UNIQUE,
+      security_score INTEGER NOT NULL DEFAULT 0,
+      current_screen TEXT NOT NULL DEFAULT 'screen-scenario',
+      track TEXT NOT NULL DEFAULT 'nonIT',
+      updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(`
+    ALTER TABLE user_progress
+    ADD COLUMN IF NOT EXISTS track TEXT NOT NULL DEFAULT 'nonIT';
+  `);
+}
+
+ensureSchema().catch(err => {
+  console.error('Schema migration failed', err);
+  process.exit(1);
+});
+
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
@@ -33,7 +55,7 @@ app.get('/api/progress/:username', async (req, res) => {
 
   try {
     const result = await pool.query(
-      'SELECT username, security_score, current_screen, updated_at FROM user_progress WHERE username = $1',
+      'SELECT username, security_score, current_screen, track, updated_at FROM user_progress WHERE username = $1',
       [username]
     );
 
@@ -49,21 +71,22 @@ app.get('/api/progress/:username', async (req, res) => {
 });
 
 app.post('/api/progress', async (req, res) => {
-  const { username, security_score, currentScreen } = req.body;
+  const { username, security_score, currentScreen, track } = req.body;
   if (!username || typeof security_score !== 'number' || !currentScreen) {
     return res.status(400).json({ error: 'Nieprawidłowe dane wejściowe' });
   }
 
   try {
     const result = await pool.query(
-      `INSERT INTO user_progress (username, security_score, current_screen)
-       VALUES ($1, $2, $3)
+      `INSERT INTO user_progress (username, security_score, current_screen, track)
+       VALUES ($1, $2, $3, $4)
        ON CONFLICT (username) DO UPDATE SET
          security_score = EXCLUDED.security_score,
          current_screen = EXCLUDED.current_screen,
+         track = EXCLUDED.track,
          updated_at = NOW()
-       RETURNING username, security_score, current_screen, updated_at`,
-      [username.trim(), security_score, currentScreen]
+       RETURNING username, security_score, current_screen, track, updated_at`,
+      [username.trim(), security_score, currentScreen, track || 'nonIT']
     );
 
     return res.status(200).json(result.rows[0]);
@@ -76,7 +99,7 @@ app.post('/api/progress', async (req, res) => {
 app.get('/api/users', async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT username, security_score, current_screen, updated_at FROM user_progress ORDER BY updated_at DESC LIMIT 100'
+      'SELECT username, security_score, current_screen, track, updated_at FROM user_progress ORDER BY updated_at DESC LIMIT 100'
     );
     return res.json(result.rows);
   } catch (error) {

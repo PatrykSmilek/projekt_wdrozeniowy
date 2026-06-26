@@ -244,17 +244,18 @@
     .btn-choice:hover  { transform: scale(1.04); }
     .btn-choice:active { transform: scale(0.96); }
 
-    #btn-a {
-      background: var(--danger);
-      box-shadow: 0 4px 24px rgba(255,56,96,0.4);
+    #btn-a,
+    #btn-b,
+    .panel .btn-choice {
+      background: var(--blue);
+      box-shadow: 0 4px 24px rgba(0,168,255,0.35);
     }
-    #btn-a:hover { box-shadow: 0 6px 32px rgba(255,56,96,0.6); background:#e0204e; }
-
-    #btn-b {
-      background: var(--success);
-      box-shadow: 0 4px 24px rgba(0,200,150,0.4);
+    #btn-a:hover,
+    #btn-b:hover,
+    .panel .btn-choice:hover {
+      background: #0090dc;
+      box-shadow: 0 6px 32px rgba(0,168,255,0.6);
     }
-    #btn-b:hover { box-shadow: 0 6px 32px rgba(0,200,150,0.6); background:#00b086; }
 
     .hint {
       font-size: 13px;
@@ -496,6 +497,21 @@
 
       <main id="content">
 
+        <!-- SCREEN PATH: WYBÓR ŚCIEŻKI -->
+        <div id="screen-path" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">Wybierz ścieżkę edukacji</div>
+          <p class="scenario-text">
+            Wybierz swoją rolę i sprawdź najważniejsze zagrożenia dla personelu spoza IT lub zespołu programistów i DevOps.
+          </p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="chooseTrack('nonIT')">Personel spoza IT</button>
+            <button class="btn-choice" onclick="chooseTrack('it')">Personel IT</button>
+          </div>
+        </div>
+
         <!-- SCREEN 1: SCENARIUSZ -->
         <div id="screen-scenario" class="panel">
 
@@ -570,15 +586,76 @@
           </div>
         </div>
 
-        <div id="screen-q5" class="panel hidden">
+        <div id="screen-it-intro" class="panel hidden">
           <div class="door-icon">
             <div class="door-shape"></div>
           </div>
-          <div class="situation-tag">5 / 5 &nbsp;PYTANIE BEZPIECZEŃSTWA</div>
-          <p class="scenario-text">Znajdujesz nieznany pendrive na parkingu. Co robisz?</p>
+          <div class="situation-tag">Ścieżka IT - Access Shadowing</div>
+          <p class="scenario-text">
+            Jako programista lub DevOps stajesz przed zagrożeniami specyficznymi dla kodu, chmury i dostępu do środowisk.
+          </p>
           <div class="btn-row">
-            <button class="btn-choice" onclick="handleQuestion(5,false)">A &nbsp;&mdash;&nbsp; Podłączasz, by zobaczyć zawartość</button>
-            <button class="btn-choice" onclick="handleQuestion(5,true)">B &nbsp;&mdash;&nbsp; Przekazujesz do IT/bezpieczeństwa</button>
+            <button class="btn-choice" onclick="showScreen('screen-it-q1')">Rozpocznij ścieżkę IT</button>
+          </div>
+        </div>
+
+        <div id="screen-it-q1" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">1 / 5 &nbsp;ZDOBYWANIE DOSTĘPU</div>
+          <p class="scenario-text">Otrzymujesz e-mail z linkiem do repozytorium od nieznanej osoby. Co robisz?</p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="handleQuestion(1,false)">A &nbsp;&mdash;&nbsp; Klikasz i sprawdzasz kod</button>
+            <button class="btn-choice" onclick="handleQuestion(1,true)">B &nbsp;&mdash;&nbsp; Ignorujesz i zgłaszasz do bezpieczeństwa</button>
+          </div>
+        </div>
+
+        <div id="screen-it-q2" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">2 / 5 &nbsp;HASŁA I DOSTĘP</div>
+          <p class="scenario-text">Ktoś prosi Cię o hasło do konta CI/CD mówiąc, że to pilne. Co robisz?</p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="handleQuestion(2,false)">A &nbsp;&mdash;&nbsp; Podajesz ofertę, by zatwierdzić zadanie</button>
+            <button class="btn-choice" onclick="handleQuestion(2,true)">B &nbsp;&mdash;&nbsp; Odmawiasz i weryfikujesz prośbę</button>
+          </div>
+        </div>
+
+        <div id="screen-it-q3" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">3 / 5 &nbsp;DANE W CHMURZE</div>
+          <p class="scenario-text">Zauważasz publicznie dostępny bucket z wrażliwymi danymi. Co robisz?</p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="handleQuestion(3,false)">A &nbsp;&mdash;&nbsp; Kopiujesz link i informujesz współpracownika</button>
+            <button class="btn-choice" onclick="handleQuestion(3,true)">B &nbsp;&mdash;&nbsp; Zgłaszasz wyciek do zespołu bezpieczeństwa</button>
+          </div>
+        </div>
+
+        <div id="screen-it-q4" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">4 / 5 &nbsp;NARUSZENIE ŚRODOWISKA</div>
+          <p class="scenario-text">Znajdujesz niezabezpieczony serwer developerski z otwartym portem. Co robisz?</p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="handleQuestion(4,false)">A &nbsp;&mdash;&nbsp; Używasz go do testu i zostawiasz</button>
+            <button class="btn-choice" onclick="handleQuestion(4,true)">B &nbsp;&mdash;&nbsp; Zgłaszasz problem i blokujesz dostęp</button>
+          </div>
+        </div>
+
+        <div id="screen-it-q5" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">5 / 5 &nbsp;SOCIAL ENGINEERING</div>
+          <p class="scenario-text">Ktoś pyta o dane dostępu do produkcyjnego jumpboxa. Co robisz?</p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="handleQuestion(5,false)">A &nbsp;&mdash;&nbsp; Podajesz dostęp, żeby pomóc szybko</button>
+            <button class="btn-choice" onclick="handleQuestion(5,true)">B &nbsp;&mdash;&nbsp; Odmawiasz i zgłaszasz prośbę</button>
           </div>
         </div>
 
@@ -590,9 +667,9 @@
             <div class="alert-inner">!</div>
           </div>
 
-          <div class="bad-header">&#9940; &nbsp;NARUSZENIE BEZPIECZEŃSTWA!</div>
+          <div id="bad-header" class="bad-header">&#9940; &nbsp;NARUSZENIE BEZPIECZEŃSTWA!</div>
 
-          <p class="event-desc">
+          <p id="bad-desc" class="event-desc">
             Intruz wszedł do biura!<br>
             Nieznana osoba uzyskała nieautoryzowany<br>
             dostęp do strefy chronionej.
@@ -657,6 +734,26 @@
     const API_BASE = 'http://localhost:3000/api';
     let currentUser = null; // { name }
     let currentScreen = 'screen-scenario';
+    let currentTrack = 'nonIT';
+
+    function updateLevelLabel() {
+      const label = document.getElementById('level-label');
+      if (!label) return;
+      label.textContent = currentTrack === 'it'
+        ? 'ŚCIEŻKA IT: Access Shadowing'
+        : 'POZIOM 01 : BRAMA';
+    }
+
+    function chooseTrack(track) {
+      currentTrack = track === 'it' ? 'it' : 'nonIT';
+      updateLevelLabel();
+      if (currentTrack === 'it') {
+        showScreen('screen-it-intro');
+      } else {
+        showScreen('screen-scenario');
+      }
+      saveState();
+    }
 
     function saveStateLocal(state) {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -684,7 +781,7 @@
         await fetch(`${API_BASE}/progress`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, security_score: securityScore, currentScreen: screen })
+          body: JSON.stringify({ username, security_score: securityScore, currentScreen: screen, track: currentTrack })
         });
       } catch (e) {
         console.warn('Błąd zapisu stanu na serwerze', e);
@@ -694,7 +791,7 @@
     function clearState() { localStorage.removeItem(STORAGE_KEY); }
 
     function saveState() {
-      const state = { user: currentUser, security_score, currentScreen };
+      const state = { user: currentUser, security_score, currentScreen, track: currentTrack };
       saveStateLocal(state);
       if (currentUser) saveStateRemote(currentUser.name, security_score, currentScreen);
       flashToast('Zapisano postęp.');
@@ -740,11 +837,15 @@
           applyLoadedState({
             user: currentUser,
             security_score: remote.security_score,
-            currentScreen: remote.current_screen
+            currentScreen: remote.current_screen,
+            track: remote.track || 'nonIT'
           });
-          saveStateLocal({ user: currentUser, security_score: remote.security_score, currentScreen: remote.current_screen });
+          saveStateLocal({ user: currentUser, security_score: remote.security_score, currentScreen: remote.current_screen, track: remote.track || 'nonIT' });
           flashToast('Wczytano postęp z bazy danych.');
         } else {
+          currentScreen = 'screen-path';
+          updateLevelLabel();
+          showScreen('screen-path');
           saveState();
         }
       });
@@ -759,17 +860,17 @@
         document.getElementById('btn-logout').classList.remove('hidden');
         document.getElementById('btn-continue').classList.remove('hidden');
       }
+      currentTrack = state.track || 'nonIT';
+      updateLevelLabel();
       if (typeof state.security_score === 'number') {
         security_score = state.security_score;
         updateScore();
       }
       if (state.currentScreen) {
         currentScreen = state.currentScreen;
-        document.getElementById('screen-scenario').classList.add('hidden');
-        document.getElementById('screen-bad').classList.add('hidden');
-        document.getElementById('screen-good').classList.add('hidden');
-        const el = document.getElementById(state.currentScreen);
-        if (el) el.classList.remove('hidden');
+        showScreen(currentScreen);
+      } else {
+        showScreen('screen-path');
       }
       if (currentScreen === 'screen-good') {
         renderGoodScreen();
@@ -782,8 +883,9 @@
     }
 
     function renderGoodScreen() {
+      const label = currentTrack === 'it' ? 'Wynik ścieżki IT:' : 'Wynik po Poziomie 01:';
       document.getElementById('score-summary').textContent =
-        'Wynik po Poziomie 01: ' + security_score + ' / ' + TOTAL_MAX + '  ·  +50 pkt za dobrą decyzję';
+        label + ' ' + security_score + ' / ' + TOTAL_MAX + '  ·  +50 pkt za dobrą decyzję';
     }
 
     function initUserFlow() {
@@ -798,8 +900,14 @@
         if (currentUser && currentUser.name) {
           const remote = await loadStateRemote(currentUser.name);
           if (remote) {
-            applyLoadedState({ user: currentUser, security_score: remote.security_score, currentScreen: remote.current_screen });
-            flashToast('Pobrano postęp z bazy danych.');
+            applyLoadedState({
+              user: currentUser,
+              security_score: remote.security_score,
+              currentScreen: remote.current_screen,
+              track: remote.track || 'nonIT'
+            });
+            saveStateLocal({ user: currentUser, security_score: remote.security_score, currentScreen: remote.current_screen, track: remote.track || 'nonIT' });
+            flashToast('Wczytano postęp z bazy danych.');
             return;
           }
         }
@@ -828,10 +936,38 @@
     }
 
     // Obsługa pytań (index: 1..5)
-    function showKnowledgeForQuestion(index) {
+    function showKnowledgeForQuestion(track, index) {
       const title = document.getElementById('kb-title');
       const body = document.getElementById('kb-body');
       if (!title || !body) return;
+      if (track === 'it') {
+        switch(index) {
+          case 1:
+            title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY: MAILING I REPO';
+            body.innerHTML = 'Nie klikaj linków z nieznanych źródeł ani nie konfiguruj repozytorium na podstawie niepewnego e‑maila. Zgłaszaj podejrzane prośby do zespołu bezpieczeństwa.';
+            break;
+          case 2:
+            title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY: KONTROLE DOSTĘPU';
+            body.innerHTML = 'Nigdy nie udostępniaj hasła do CI/CD ani konta serwisowego. Weryfikuj tożsamość prośby i korzystaj z oficjalnych procesów dostępowych.';
+            break;
+          case 3:
+            title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY: PUBLICZNE DANE';
+            body.innerHTML = 'Nie ujawniaj ani nie kopiuj wrażliwych danych z publicznych bucketów. Zgłoś wyciek lub niewłaściwe uprawnienia administratorowi chmury.';
+            break;
+          case 4:
+            title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY: BEZPIECZEŃSTWO ŚRODOWISKA';
+            body.innerHTML = 'Zabezpieczaj serwery i porty. Otwarte środowiska deweloperskie mogą zostać wykorzystane do ataku — zgłaszaj dziury w zabezpieczeniach.';
+            break;
+          case 5:
+            title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY: SOCIAL ENGINEERING';
+            body.innerHTML = 'Prośby o dostęp do jumpboxa lub środowiska produkcyjnego powinny być weryfikowane przez formalne kanały. Nie podawaj danych pod presją czasu.';
+            break;
+          default:
+            title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY IT';
+            body.innerHTML = 'W zespole IT bezpieczeństwo zaczyna się od weryfikacji tożsamości i stosowania oficjalnych procedur dostępowych.';
+        }
+        return;
+      }
       switch(index) {
         case 1:
           title.innerHTML = '&#128218; &nbsp;PIGUŁKA WIEDZY: PHISHING';
@@ -858,13 +994,72 @@
           body.innerHTML = 'Dobra praktyka bezpieczeństwa: zawsze weryfikuj prośby, nie udostępniaj poświadczeń i zgłaszaj incydenty.';
       }
     }
+    function showBadForQuestion(track, index) {
+      const title = document.getElementById('bad-header');
+      const desc = document.getElementById('bad-desc');
+      if (!title || !desc) return;
+      if (track === 'it') {
+        switch(index) {
+          case 1:
+            title.textContent = '⛔  RYZYKO WATAKOWANIA KODU';
+            desc.innerHTML = 'Kliknięcie podejrzanego linku mogło pozwolić atakującemu na uzyskanie dostępu do repozytorium. Przeglądaj tylko zaufane źródła i zgłaszaj podejrzane e‑maile.';
+            break;
+          case 2:
+            title.textContent = '⛔  UJAWNIENIE DANYCH DOSTĘPU';
+            desc.innerHTML = 'Udostępnienie hasła do CI/CD mogło narazić cały pipeline. Korzystaj tylko z formalnych żądań dostępowych i autoryzacji.';
+            break;
+          case 3:
+            title.textContent = '⛔  WYCIEK DANYCH CHMUROWYCH';
+            desc.innerHTML = 'Publiczny bucket z wrażliwymi danymi to poważny incydent. Zgłoś wyciek i popraw uprawnienia, nie dziel się tym dalej.';
+            break;
+          case 4:
+            title.textContent = '⛔  NIEZABEZPIECZONE ŚRODOWISKO';
+            desc.innerHTML = 'Otwarte środowisko developerskie może zostać wykorzystane przez atakujących. Zabezpiecz dostęp i zgłaszaj nieautoryzowane porty.';
+            break;
+          case 5:
+            title.textContent = '⛔  SOCIAL ENGINEERING';
+            desc.innerHTML = 'Prośba o dostęp do jumpboxa może być próbą manipulacji. Weryfikuj każdą taką prośbę i zgłaszaj ją zgodnie z procedurami.';
+            break;
+          default:
+            title.textContent = '⛔  NARUSZENIE BEZPIECZEŃSTWA IT';
+            desc.textContent = 'Nieprawidłowa decyzja zagraża bezpieczeństwu systemów i danych. Przemyśl ją i spróbuj ponownie.';
+        }
+        return;
+      }
+      switch(index) {
+        case 1:
+          title.textContent = '⛔  NARUSZENIE BEZPIECZEŃSTWA!';
+          desc.innerHTML = 'Phishingowy e‑mail wyłudził dane. <br> Hasło mogło trafić do oszusta — zgłoś incydent do IT i nie odpowiadaj na podejrzane wiadomości.';
+          break;
+        case 2:
+          title.textContent = '⛔  NARUSZENIE BEZPIECZEŃSTWA!';
+          desc.innerHTML = 'Tailgating się powiódł. <br> Nieautoryzowana osoba weszła do budynku bez karty — zawsze proś o użycie własnej karty dostępu.';
+          break;
+        case 3:
+          title.textContent = '⛔  UTRATA URZĄDZENIA!';
+          desc.innerHTML = 'Laptop został przekazany obcej osobie. <br> Może zawierać wrażliwe dane lub być użyty do ataku — nigdy nie oddawaj sprzętu bez nadzoru i hasła.';
+          break;
+        case 4:
+          title.textContent = '⛔  NARUSZENIE PRZEZ STRONĘ WWW!';
+          desc.innerHTML = 'Podłączyłeś dane na stronie bez HTTPS. <br> To ryzyko przechwycenia poufnych informacji — zawsze sprawdzaj kłódkę i adres strony.';
+          break;
+        case 5:
+          title.textContent = '⛔  RYZYKO ZŁOŚLIWEGO OPROGRAMOWANIA!';
+          desc.innerHTML = 'Nieznany pendrive mógł zawierać malware. <br> Podłączenie go do komputera mogło narazić system — oddaj nośnik do IT i nie używaj go samodzielnie.';
+          break;
+        default:
+          title.textContent = '⛔  NARUSZENIE BEZPIECZEŃSTWA!';
+          desc.textContent = 'Niepoprawna decyzja doprowadziła do naruszenia bezpieczeństwa. Przemyśl ją i spróbuj ponownie.';
+      }
+    }
+
     function handleQuestion(index, isGood) {
       if (isGood) {
         security_score = Math.min(TOTAL_MAX, security_score + 50);
         updateScore();
-        // jeżeli to nie ostatnie pytanie, przejdź dalej
+        const next = currentTrack === 'it' ? 'screen-it-q' + (index + 1) : 'screen-q' + (index + 1);
         if (index < 5) {
-          showScreen('screen-q' + (index + 1));
+          showScreen(next);
         } else {
           // koniec wszystkich pytań — pokaż ekran końcowy
           showScreen('screen-good');
@@ -874,7 +1069,8 @@
         triggerFlash('green'); if (bgScene) bgScene.flashGreen();
       } else {
         // zła decyzja — pokaż ekran naruszenia z pigułką wiedzy zależną od pytania
-        showKnowledgeForQuestion(index);
+        showBadForQuestion(currentTrack, index);
+        showKnowledgeForQuestion(currentTrack, index);
         showScreen('screen-bad');
         triggerFlash('red'); if (bgScene) bgScene.flashRed();
       }
@@ -1007,11 +1203,15 @@
 
       document.getElementById('screen-bad').classList.add('hidden');
       document.getElementById('screen-good').classList.add('hidden');
-      document.getElementById('screen-scenario').classList.remove('hidden');
-      currentScreen = 'screen-scenario';
+      
+      const startScreen = currentTrack === 'it' ? 'screen-it-q1' : 'screen-scenario';
+      document.getElementById(startScreen).classList.remove('hidden');
+      currentScreen = startScreen;
 
       const fill = document.getElementById('progress-fill');
       fill.style.width = '0%';
+      
+      saveState();
     }
     
     // Uruchomienie logiki użytkownika po załadowaniu DOM
