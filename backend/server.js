@@ -109,6 +109,10 @@ app.get('/api/users', async (req, res) => {
 });
 
 const port = process.env.PORT || 3000;
-app.listen(port, () => {
-  console.log(`Shadow Access API działa na porcie ${port}`);
-});
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`Shadow Access API działa na porcie ${port}`);
+  });
+}
+
+module.exports = app;
