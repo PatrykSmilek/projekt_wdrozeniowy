@@ -67,6 +67,17 @@ Frontend został rozdzielony na:
 Aktualny `index.html` ładuje te pliki zewnętrzne i łączy się z backendem na `http://localhost:3000/api`.
 Po zalogowaniu imieniem aplikacja próbuje wczytać postęp z bazy i zapisuje go z powrotem do API.
 
+## Grafika lochu
+
+Dolny pasek lochu i postać są renderowane w istniejącej scenie Phaser. Do czasu dodania własnych grafik używane są lekkie grafiki zastępcze.
+
+- Tło lochu: `assets/game/dungeon/background.png`
+- Animacja postaci: `assets/game/characters/player/walk.png`
+- Arkusz postaci powinien zawierać klatki `64 × 64 px` ułożone poziomo w jednym rzędzie.
+- Tło powinno być szeroką grafiką pixel-art, najlepiej o proporcjach zbliżonych do `1920 × 112 px`.
+
+Po dodaniu plików do tych ścieżek gra załaduje je automatycznie. Obrazki z `assets` są kopiowane do obrazu Dockera podczas budowania.
+
 ## Struktura
 
 - `docker-compose.yml` - Postgres + Express w Dockerze

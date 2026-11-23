@@ -3,29 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shadow Access – Strażnik Infrastruktury | Poziom 01</title>
-  <meta name="description" content="Interaktywna gra edukacyjna o cyberbezpieczeństwie fizycznym." />
+  <title>Shadow Access – Strażnik Infrastruktury</title>
+  <meta name="description" content="Interaktywna gra edukacyjna o cyberbezpieczeństwie fizycznym i cyfrowym." />
 
   <!-- Inter – natywny rendering czcionki, brak blur canvas -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Phaser 3 – tylko tło (siatka + poświata), UI w HTML/CSS -->
+  <!-- Phaser 3 – tylko tło, inicjalizowany raz na całą sesję -->
   <script src="https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.js"></script>
-  <link rel="stylesheet" href="frontend/styles.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
   <div id="flash"></div>
 
   <div id="game-wrapper">
-
     <div id="phaser-bg"></div>
     <div id="ui">
 
-
       <header id="header">
         <span id="brand">&gt;&gt;&nbsp; SHADOW ACCESS</span>
+        <!-- Dynamicznie aktualizowany przez loadLevel() -->
         <span id="level-label">POZIOM 01 : BRAMA</span>
         <div id="user-area" style="display:flex;gap:12px;align-items:center;">
           <span id="user-info" style="font-size:13px;color:var(--txt-mid);">Niezalogowany</span>
@@ -35,15 +34,12 @@
         </div>
       </header>
 
-
       <div id="score-widget" aria-live="polite">
         <span id="score-label">SECURITY SCORE</span>
-        <span id="score-value" style="color:var(--danger)">0 / 300</span>
+        <span id="score-value" style="color:var(--danger)">0 / 100</span>
       </div>
 
-
       <main id="content">
-
         <!-- SCREEN PATH: WYBÓR ŚCIEŻKI -->
         <div id="screen-path" class="panel hidden">
           <div class="door-icon">
@@ -61,217 +57,103 @@
 
         <!-- SCREEN 1: SCENARIUSZ -->
         <div id="screen-scenario" class="panel">
-
-          <div class="door-icon">
-            <div class="door-shape"></div>
-          </div>
-
+          <div id="level-icon" class="door-icon"><div class="door-shape"></div></div>
+          <span class="question-counter" id="question-counter">Pytanie 1 / 5</span>
           <div class="situation-tag">&#9888; &nbsp;SYTUACJA BEZPIECZEŃSTWA</div>
-
-          <p class="scenario-text">
-            Stoisz przed wejściem do biura.<br>
-            Uśmiechnięta osoba z dwiema kawami<br>
-            prosi Cię o przytrzymanie drzwi<br>
-            i wpuszczenie bez odbijania karty.
-          </p>
-
+          <p class="scenario-text" id="scenario-text"></p>
           <div class="btn-row">
-            <button id="btn-a" class="btn-choice" onclick="handleBadChoice()">
-              A &nbsp;&mdash;&nbsp; Wpuść osobę bez karty
-            </button>
-            <button id="btn-b" class="btn-choice" onclick="handleGoodChoice()">
-              B &nbsp;&mdash;&nbsp; Odmów i poproś o kartę
-            </button>
+            <button id="btn-a" class="btn-choice"></button>
+            <button id="btn-b" class="btn-choice"></button>
           </div>
-
           <p class="hint">Kliknij opcję, aby podjąć decyzję</p>
-        </div>
-
-        <!-- DODATKOWE PYTANIA (5) -->
-        <div id="screen-q1" class="panel hidden">
-          <div class="situation-tag">1 / 5 &nbsp;PYTANIE BEZPIECZEŃSTWA</div>
-          <p class="scenario-text">Masz otrzymać e‑mail od „działu IT” z prośbą o podanie hasła. Co robisz?</p>
-          <div class="btn-row">
-            <button class="btn-choice" onclick="handleQuestion(1,false)">A &nbsp;&mdash;&nbsp; Podajesz hasło</button>
-            <button class="btn-choice" onclick="handleQuestion(1,true)">B &nbsp;&mdash;&nbsp; Nie podajesz, zgłaszasz do IT</button>
-          </div>
-        </div>
-
-        <div id="screen-q2" class="panel hidden">
-          <div class="door-icon">
-            <div class="door-shape"></div>
-          </div>
-          <div class="situation-tag">2 / 5 &nbsp;PYTANIE BEZPIECZEŃSTWA</div>
-          <p class="scenario-text">Ktoś prosi Cię o wejście przez drzwi bez użycia karty. Co robisz?</p>
-          <div class="btn-row">
-            <button class="btn-choice" onclick="handleQuestion(2,false)">A &nbsp;&mdash;&nbsp; Trzymasz drzwi i wpuszczasz</button>
-            <button class="btn-choice" onclick="handleQuestion(2,true)">B &nbsp;&mdash;&nbsp; Prośisz o użycie karty</button>
-          </div>
-        </div>
-
-        <div id="screen-q3" class="panel hidden">
-          <div class="door-icon">
-            <div class="door-shape"></div>
-          </div>
-          <div class="situation-tag">3 / 5 &nbsp;PYTANIE BEZPIECZEŃSTWA</div>
-          <p class="scenario-text">Kolega prosi o Twój laptop „tylko na chwilę”. Co robisz?</p>
-          <div class="btn-row">
-            <button class="btn-choice" onclick="handleQuestion(3,false)">A &nbsp;&mdash;&nbsp; Dajesz laptopa bez hasła</button>
-            <button class="btn-choice" onclick="handleQuestion(3,true)">B &nbsp;&mdash;&nbsp; Odmawiasz, używasz oficjalnych narzędzi</button>
-          </div>
-        </div>
-
-        <div id="screen-q4" class="panel hidden">
-          <div class="door-icon">
-            <div class="door-shape"></div>
-          </div>
-          <div class="situation-tag">4 / 5 &nbsp;PYTANIE BEZPIECZEŃSTWA</div>
-          <p class="scenario-text">Na stronie do zmiany ustawień konta brak kłódki (HTTPS). Co robisz?</p>
-          <div class="btn-row">
-            <button class="btn-choice" onclick="handleQuestion(4,false)">A &nbsp;&mdash;&nbsp; Kontynuujesz, strona wygląda znajomo</button>
-            <button class="btn-choice" onclick="handleQuestion(4,true)">B &nbsp;&mdash;&nbsp; Przerywasz i sprawdzasz adres</button>
-          </div>
-        </div>
-
-        <div id="screen-it-intro" class="panel hidden">
-          <div class="door-icon">
-            <div class="door-shape"></div>
-          </div>
-          <div class="situation-tag">Ścieżka IT - Access Shadowing</div>
-          <p class="scenario-text">
-            Jako programista lub DevOps stajesz przed zagrożeniami specyficznymi dla kodu, chmury i dostępu do środowisk.
-          </p>
-          <div class="btn-row">
-            <button class="btn-choice" onclick="showScreen('screen-it-q1')">Rozpocznij ścieżkę IT</button>
-          </div>
-        </div>
-
-        <div id="screen-it-q1" class="panel hidden">
-          <div class="door-icon">
-            <div class="door-shape"></div>
-          </div>
-          <div class="situation-tag">1 / 5 &nbsp;ZDOBYWANIE DOSTĘPU</div>
-          <p class="scenario-text">Otrzymujesz e-mail z linkiem do repozytorium od nieznanej osoby. Co robisz?</p>
-          <div class="btn-row">
-            <button class="btn-choice" onclick="handleQuestion(1,false)">A &nbsp;&mdash;&nbsp; Klikasz i sprawdzasz kod</button>
-            <button class="btn-choice" onclick="handleQuestion(1,true)">B &nbsp;&mdash;&nbsp; Ignorujesz i zgłaszasz do bezpieczeństwa</button>
-          </div>
-        </div>
-
-        <div id="screen-it-q2" class="panel hidden">
-          <div class="door-icon">
-            <div class="door-shape"></div>
-          </div>
-          <div class="situation-tag">2 / 5 &nbsp;HASŁA I DOSTĘP</div>
-          <p class="scenario-text">Ktoś prosi Cię o hasło do konta CI/CD mówiąc, że to pilne. Co robisz?</p>
-          <div class="btn-row">
-            <button class="btn-choice" onclick="handleQuestion(2,false)">A &nbsp;&mdash;&nbsp; Podajesz ofertę, by zatwierdzić zadanie</button>
-            <button class="btn-choice" onclick="handleQuestion(2,true)">B &nbsp;&mdash;&nbsp; Odmawiasz i weryfikujesz prośbę</button>
-          </div>
-        </div>
-
-        <div id="screen-it-q3" class="panel hidden">
-          <div class="door-icon">
-            <div class="door-shape"></div>
-          </div>
-          <div class="situation-tag">3 / 5 &nbsp;DANE W CHMURZE</div>
-          <p class="scenario-text">Zauważasz publicznie dostępny bucket z wrażliwymi danymi. Co robisz?</p>
-          <div class="btn-row">
-            <button class="btn-choice" onclick="handleQuestion(3,false)">A &nbsp;&mdash;&nbsp; Kopiujesz link i informujesz współpracownika</button>
-            <button class="btn-choice" onclick="handleQuestion(3,true)">B &nbsp;&mdash;&nbsp; Zgłaszasz wyciek do zespołu bezpieczeństwa</button>
-          </div>
-        </div>
-
-        <div id="screen-it-q4" class="panel hidden">
-          <div class="door-icon">
-            <div class="door-shape"></div>
-          </div>
-          <div class="situation-tag">4 / 5 &nbsp;NARUSZENIE ŚRODOWISKA</div>
-          <p class="scenario-text">Znajdujesz niezabezpieczony serwer developerski z otwartym portem. Co robisz?</p>
-          <div class="btn-row">
-            <button class="btn-choice" onclick="handleQuestion(4,false)">A &nbsp;&mdash;&nbsp; Używasz go do testu i zostawiasz</button>
-            <button class="btn-choice" onclick="handleQuestion(4,true)">B &nbsp;&mdash;&nbsp; Zgłaszasz problem i blokujesz dostęp</button>
-          </div>
-        </div>
-
-        <div id="screen-it-q5" class="panel hidden">
-          <div class="door-icon">
-            <div class="door-shape"></div>
-          </div>
-          <div class="situation-tag">5 / 5 &nbsp;SOCIAL ENGINEERING</div>
-          <p class="scenario-text">Ktoś pyta o dane dostępu do produkcyjnego jumpboxa. Co robisz?</p>
-          <div class="btn-row">
-            <button class="btn-choice" onclick="handleQuestion(5,false)">A &nbsp;&mdash;&nbsp; Podajesz dostęp, żeby pomóc szybko</button>
-            <button class="btn-choice" onclick="handleQuestion(5,true)">B &nbsp;&mdash;&nbsp; Odmawiasz i zgłaszasz prośbę</button>
-          </div>
         </div>
 
         <!-- SCREEN 2: ZŁA DECYZJA -->
         <div id="screen-bad" class="panel hidden">
-
           <div class="alert-icon">
             <div class="alert-triangle"></div>
             <div class="alert-inner">!</div>
           </div>
-
-          <div id="bad-header" class="bad-header">&#9940; &nbsp;NARUSZENIE BEZPIECZEŃSTWA!</div>
-
-          <p id="bad-desc" class="event-desc">
-            Intruz wszedł do biura!<br>
-            Nieznana osoba uzyskała nieautoryzowany<br>
-            dostęp do strefy chronionej.
-          </p>
-
+          <div class="bad-header" id="bad-header">&#9940; &nbsp;NARUSZENIE BEZPIECZEŃSTWA!</div>
+          <p class="event-desc" id="bad-event-desc"></p>
           <div class="knowledge-box">
-            <div id="kb-title" class="k-title">&#128218; &nbsp;PIGUŁKA WIEDZY: TAILGATING</div>
-            <p id="kb-body">
-              Tailgating (podążanie &ldquo;w ogon&rdquo;) to atak socjotechniczny,
-              w którym nieuprawniona osoba wchodzi do chronionej strefy za
-              autoryzowanym pracownikiem. Każdy pracownik
-              <strong>MUSI</strong> samodzielnie odbić kartę dostępu
-              &mdash; uprzejmość bywa pułapką!
-            </p>
+            <div class="k-title" id="knowledge-title"></div>
+            <p id="knowledge-text"></p>
           </div>
-
-          <button class="btn-retry" onclick="resetLevel()">
+          <button class="btn-retry" onclick="retryQuestion()">
             &#8635; &nbsp;Spróbuj ponownie
           </button>
         </div>
 
         <!-- SCREEN 3: DOBRA DECYZJA -->
         <div id="screen-good" class="panel hidden">
-
           <div class="check-icon">&#10003;</div>
-
           <div class="good-header">DOSKONAŁA DECYZJA!</div>
+          <p class="event-desc" id="good-desc"></p>
 
-          <p class="event-desc">
-            Poprosiłeś/aś osobę o samodzielne odbicie karty.<br>
-            Chronisz strefę przed nieautoryzowanym dostępem.<br>
-            To właśnie postawa prawdziwego Strażnika Infrastruktury!
-          </p>
-
-          <div class="separator"></div>
-
-          <div class="level-end">&#127942; &nbsp;KONIEC POZIOMU 01</div>
-          <p class="score-summary" id="score-summary"></p>
-
-          <div class="progress-wrap">
-            <div class="progress-fill" id="progress-fill"></div>
+          <div id="good-next-section" class="hidden">
+            <p class="score-summary" id="good-progress-text"></p>
+            <button class="btn-retry" onclick="nextQuestion()">
+              Następne pytanie &rarr;
+            </button>
           </div>
 
+          <div id="good-final-section" class="hidden">
+            <div class="separator"></div>
+            <div class="level-end" id="level-end-text"></div>
+            <p class="score-summary" id="score-summary"></p>
+            <div class="progress-wrap">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="btn-row" style="margin-top:20px; flex-wrap:wrap; gap:12px;">
+              <button class="btn-retry" onclick="resetGame()">
+                &#8635; &nbsp;Zagraj od początku
+              </button>
+              <button id="btn-next-level" class="btn-next-level" onclick="goToNextLevel()">
+                Następny poziom &nbsp;&rarr;
+              </button>
+              <button id="btn-game-complete" class="btn-next-level hidden" disabled style="opacity:0.5; cursor:default;">
+                &#127942; &nbsp;Gra ukończona!
+              </button>
+            </div>
+          </div>
         </div>
-
       </main>
 
-
       <footer id="footer">
-        SHADOW ACCESS &nbsp;&middot;&nbsp; Poziom 01: Brama &nbsp;&middot;&nbsp; Seargin
+        <span id="footer-level">SHADOW ACCESS &middot; Poziom 01: Brama &middot; Seargin</span>
       </footer>
 
-    </div><!-- /#ui -->
-  </div><!-- /#game-wrapper -->
+    </div>
+  </div>
 
-  <script src="frontend/app.js" defer></script>
+  <script>
+    function showScreen(id) {
+      const panels = document.querySelectorAll('.panel');
+      panels.forEach(panel => panel.classList.add('hidden'));
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function chooseTrack(track) {
+      const normalizedTrack = track === 'it' ? 'it' : 'nonIT';
+      if (typeof currentTrack !== 'undefined') {
+        currentTrack = normalizedTrack;
+      }
+      const label = document.getElementById('level-label');
+      if (label) {
+        label.textContent = normalizedTrack === 'it'
+          ? 'ŚCIEŻKA IT: Access Shadowing'
+          : 'POZIOM 01 : BRAMA';
+      }
+      showScreen('screen-scenario');
+      if (typeof loadLevel === 'function') {
+        currentLevel = 0;
+        currentQuestion = 0;
+        loadLevel(0);
+      }
+    }
+  </script>
+  <script src="js/game.js"></script>
 </body>
 </html>

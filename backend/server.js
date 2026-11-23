@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
@@ -10,7 +11,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const staticRoot = path.join(__dirname, '..', 'public');
+const publicRoot = path.join(__dirname, '..', 'public');
+const projectRoot = path.join(__dirname, '..');
+const staticRoot = fs.existsSync(publicRoot) ? publicRoot : projectRoot;
 app.use(express.static(staticRoot));
 
 app.get('/', (req, res) => {
@@ -45,6 +48,37 @@ ensureSchema().catch(err => {
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
+});
+
+app.get('/api/game-assets', (req, res) => {
+  const getFrames = (animation, direction) => {
+    const directory = path.join(staticRoot, 'assets', 'game', 'characters', 'player', animation, direction);
+    if (!fs.existsSync(directory)) return [];
+
+    return fs.readdirSync(directory)
+      .filter(file => /^frame_\d+\.png$/i.test(file))
+      .sort((a, b) => {
+        const frameA = Number(a.match(/\d+/)[0]);
+        const frameB = Number(b.match(/\d+/)[0]);
+        return frameA - frameB;
+      })
+      .map(file => `assets/game/characters/player/${animation}/${direction}/${file}`);
+  };
+
+  res.json({
+    dungeonBackground: fs.existsSync(path.join(staticRoot, 'assets', 'game', 'dungeon', 'background.png')),
+    playerWalk: fs.existsSync(path.join(staticRoot, 'assets', 'game', 'characters', 'player', 'walk.png')),
+    playerAnimations: {
+      running: {
+        east: getFrames('Running', 'east'),
+        west: getFrames('Running', 'west')
+      },
+      idle: {
+        south: getFrames('Idle', 'south'),
+        east: getFrames('Idle', 'east')
+      }
+    }
+  });
 });
 
 app.get('/api/progress/:username', async (req, res) => {
