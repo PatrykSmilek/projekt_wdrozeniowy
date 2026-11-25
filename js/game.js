@@ -188,11 +188,11 @@ const LEVELS = [
 // ŚCIEŻKI GRY
 // ═══════════════════════════════════════════════════════════
 
-const IT_TRACK = {
-  id: 1,
-  label: 'ŚCIEŻKA IT: Access Shadowing',
-  footerName: 'Ścieżka IT: Access Shadowing',
-  endText: 'KONIEC POZIOMU 01',
+const IT_LEVEL_02 = {
+  id: 2,
+  label: 'POZIOM 02 : ACCESS SHADOWING',
+  footerName: 'Poziom 02: Access Shadowing',
+  endText: 'KONIEC POZIOMU 02',
   iconClass: 'level-icon',
   iconHTML: '&#9881;',
   questions: [
@@ -269,11 +269,11 @@ const IT_TRACK = {
   ]
 };
 
-const IT_LEVEL_02 = {
-  id: 2,
-  label: 'POZIOM 02 : PIPELINE',
-  footerName: 'Poziom 02: Pipeline',
-  endText: 'KONIEC POZIOMU 02',
+const IT_LEVEL_03 = {
+  id: 3,
+  label: 'POZIOM 03 : PIPELINE',
+  footerName: 'Poziom 03: Pipeline',
+  endText: 'KONIEC POZIOMU 03',
   iconClass: 'level-icon',
   iconHTML: '&#9881;',
   questions: [
@@ -350,11 +350,11 @@ const IT_LEVEL_02 = {
   ]
 };
 
-const IT_LEVEL_03 = {
-  id: 3,
-  label: 'POZIOM 03 : INCIDENT RESPONSE',
-  footerName: 'Poziom 03: Incident Response',
-  endText: 'KONIEC POZIOMU 03',
+const IT_LEVEL_04 = {
+  id: 4,
+  label: 'POZIOM 04 : INCIDENT RESPONSE',
+  footerName: 'Poziom 04: Incident Response',
+  endText: 'KONIEC POZIOMU 04',
   iconClass: 'level-icon',
   iconHTML: '&#9881;',
   questions: [
@@ -415,6 +415,58 @@ const IT_LEVEL_03 = {
         Zabezpieczaj je i przekazuj uprawnionemu zespołowi zgodnie z procedurą organizacji.`
     },
     {
+      title: 'INCYDENT: PODEJRZANA ZMIANA NA PRODUKCJI',
+      scenarioText: `Po wdrożeniu aplikacji monitoring zgłasza nietypowe błędy.<br>
+        Nie wiadomo jeszcze, czy przyczyną jest zmiana, czy inne zdarzenie.`,
+      steps: [
+        {
+          scenarioText: `Pierwsze logi wskazują, że błędy zaczęły się tuż po wdrożeniu.<br>
+            Jaki jest Twój pierwszy krok?`,
+          btnA: 'Zachowujesz informacje o wdrożeniu i zgłaszasz incydent właściwemu zespołowi',
+          btnB: 'Usuwasz logi błędów, żeby ograniczyć szum w monitoringu',
+          correctBtn: 'A',
+          goodDesc: `Dobrze! Zgłoszenie i zachowanie kontekstu pomagają zespołowi ocenić sytuację.`,
+          badEventDesc: `Ważny kontekst diagnostyczny mógł zostać utracony.`,
+          clue: `Sprawdź, co warto zachować, aby inni mogli odtworzyć przebieg zdarzeń.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: ZACHOWAJ KONTEKST',
+          knowledgeText: `Nie usuwaj logów. Zapisz czas, zakres obserwowanych objawów i powiązane wdrożenie.`
+        },
+        {
+          scenarioText: `Zespół potwierdza, że trwa analiza.<br>
+            Pojawia się sugestia, aby samodzielnie zmienić konfigurację produkcji.`,
+          btnA: 'Wprowadzasz zmianę bez uzgodnienia, żeby szybko sprawdzić hipotezę',
+          btnB: 'Koordynujesz dalsze działania z zespołem i stosujesz zatwierdzoną procedurę',
+          correctBtn: 'B',
+          goodDesc: `Dobrze! Zmiany w trakcie incydentu powinny być skoordynowane i udokumentowane.`,
+          badEventDesc: `Nieuzgodniona zmiana mogłaby utrudnić analizę lub zwiększyć wpływ zdarzenia.`,
+          clue: `Pomyśl, jak uniknąć dodatkowych zmian, które zaciemnią obraz sytuacji.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: KOORDYNUJ DZIAŁANIA',
+          knowledgeText: `Podczas incydentu działaj przez uzgodniony kanał i nie omijaj procedur zmian.`
+        },
+        {
+          scenarioText: `Po przywróceniu stabilności usługi trzeba zamknąć zgłoszenie.<br>
+            Zespół nie opisał jeszcze przyczyny ani wykonanych działań.`,
+          btnA: 'Zamykasz zgłoszenie, bo usługa już działa',
+          btnB: 'Dokumentujesz ustalenia i przekazujesz je do formalnego przeglądu',
+          correctBtn: 'B',
+          goodDesc: `Dobrze! Przywrócenie usługi to nie koniec obsługi incydentu.`,
+          badEventDesc: `Zamknięcie bez podsumowania utrudniłoby wyciągnięcie wniosków i zapobieganie powtórkom.`,
+          clue: `Przywrócenie usługi i zakończenie analizy to dwa różne etapy.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: ZAMKNIJ Z PEŁNYM OBRAZEM',
+          knowledgeText: `Udokumentuj wpływ, działania i ustalenia. Zamknij sprawę zgodnie z kryteriami organizacji.`
+        }
+      ],
+      summary: {
+        intro: `Dobra obsługa incydentu to uporządkowane działania, nie pochopne zmiany.`,
+        points: [
+          'Zachowaj logi i informacje potrzebne do odtworzenia zdarzeń.',
+          'Koordynuj działania oraz stosuj zatwierdzone procedury.',
+          'Udokumentuj ustalenia przed formalnym zamknięciem zgłoszenia.'
+        ],
+        takeaway: `Najpierw zachowaj kontekst, działaj wspólnie z zespołem, a potem udokumentuj wnioski.`
+      }
+    },
+    {
       scenarioText: `Po incydencie zespół proponuje natychmiast zamknąć zgłoszenie,<br>
         choć nie ustalono jeszcze przyczyny ani zakresu zdarzenia.`,
       btnA: 'Zamykasz zgłoszenie — usługa znów działa',
@@ -431,17 +483,184 @@ const IT_LEVEL_03 = {
   ]
 };
 
-const TRACKS = {
-  nonIT: { levels: LEVELS },
-  it: { levels: [IT_TRACK, IT_LEVEL_02, IT_LEVEL_03] }
+const IT_LEVEL_01 = {
+  id: 1,
+  label: 'POZIOM 01 : SHADOW IT',
+  footerName: 'Poziom 01: Shadow IT',
+  endText: 'KONIEC POZIOMU 01',
+  iconClass: 'level-icon',
+  iconHTML: '&#9881;',
+  questions: [
+    {
+      title: 'SPRAWA 1: DOSTĘP, KTÓRY NIE WYGASŁ',
+      scenarioText: `Po zakończeniu projektu przegląd wykazuje nadal aktywne konto<br>
+        z uprawnieniami administratora. Wpis nie ma aktualnego właściciela.`,
+      steps: [
+        {
+          scenarioText: `Nie ma potwierdzenia, czy konto jest jeszcze potrzebne.<br>
+            Co robisz najpierw?`,
+          btnA: 'Ustalasz właściciela systemu i weryfikujesz cel oraz zakres dostępu',
+          btnB: 'Usuwasz konto od razu, bez sprawdzenia zależności',
+          correctBtn: 'A',
+          goodDesc: `Dobrze! Najpierw ustal kontekst i właściciela, aby reakcja była bezpieczna.`,
+          badEventDesc: `Niezweryfikowane usunięcie dostępu mogłoby przerwać zależną usługę lub utrudnić reakcję.`,
+          clue: `Brak właściciela w rejestrze to sygnał do wyjaśnienia, nie pełna wiedza o użyciu konta.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: ZWERYFIKUJ WŁAŚCICIELA',
+          knowledgeText: `Potwierdź właściciela zasobu, uzasadnienie dostępu i ewentualne zależności zatwierdzonym kanałem.`
+        },
+        {
+          scenarioText: `Właściciel potwierdza, że dostęp przyznano na czas projektu,<br>
+            ale nie ma pewności, czy później był używany.`,
+          btnA: 'Pozostawiasz uprawnienia bez zmian, żeby uniknąć ryzyka przerwy',
+          btnB: 'Zlecasz przegląd uprawnień i dostępnych zapisów aktywności',
+          correctBtn: 'B',
+          goodDesc: `Dobrze! Przegląd pomaga potwierdzić, czy dostęp ma nadal uzasadnienie.`,
+          badEventDesc: `Nieaktualne uprawnienia pozostałyby aktywne bez właściciela ani oceny potrzeby.`,
+          clue: `Czasowe uprawnienia powinny mieć potwierdzony cel i termin przeglądu.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: SPRAWDŹ POTRZEBĘ',
+          knowledgeText: `Skorzystaj z zatwierdzonych zapisów i procesu przeglądu dostępu; nie udostępniaj poświadczeń.`
+        },
+        {
+          scenarioText: `Przegląd potwierdza, że projekt się zakończył i konto nie jest już potrzebne.`,
+          btnA: 'Koordynujesz odebranie dostępu, wymianę poświadczeń według procedury i dokumentujesz wynik',
+          btnB: 'Usuwasz tylko wpis z rejestru, pozostawiając dostęp na wypadek przyszłych prac',
+          correctBtn: 'A',
+          goodDesc: `Dobrze! Niepotrzebny dostęp należy odebrać w kontrolowany i udokumentowany sposób.`,
+          badEventDesc: `Usunięcie samego wpisu ukryłoby problem, ale nie odebrałoby aktywnego dostępu.`,
+          clue: `Zamknięcie sprawy powinno obejmować rzeczywistą zmianę dostępu i pozostawić ślad.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: ZAMKNIJ DOSTĘP',
+          knowledgeText: `Odbierz zbędne uprawnienia zatwierdzonym procesem, obsłuż powiązane poświadczenia i zachowaj dokumentację.`
+        }
+      ],
+      summary: {
+        intro: `Dostęp tymczasowy wymaga właściciela, uzasadnienia i faktycznego terminu wygaśnięcia.`,
+        points: [
+          'Ustal właściciela i zależności przed zmianą uprawnień.',
+          'Zweryfikuj, czy dostęp jest nadal potrzebny.',
+          'Odbierz zbędny dostęp i udokumentuj wykonane działania.'
+        ],
+        takeaway: `Nie zostawiaj dostępu „na wszelki wypadek” — przeglądaj go i zamykaj zgodnie z procedurą.`
+      }
+    },
+    {
+      title: 'SPRAWA 2: TESTOWA MASZYNA W CHMURZE',
+      scenarioText: `W zestawieniu zasobów pojawia się nowe środowisko testowe.<br>
+        Nie ma przypisanego właściciela ani zgłoszenia do zespołu IT.`,
+      steps: [
+        {
+          scenarioText: `Nie wiesz jeszcze, kto uruchomił maszynę ani do czego służy.<br>
+            Jaki jest właściwy pierwszy krok?`,
+          btnA: 'Zapisujesz znalezisko i kontaktujesz się z zespołem, który może być właścicielem',
+          btnB: 'Zakładasz, że to atak i wyłączasz wszystkie podobne zasoby',
+          correctBtn: 'A',
+          goodDesc: `Dobrze! Najpierw potwierdź właściciela i przeznaczenie — sama nieznana pozycja nie przesądza o incydencie.`,
+          badEventDesc: `Pochopne wyłączenie mogłoby przerwać pracę lub utrudnić ustalenie kontekstu.`,
+          clue: `Traktuj brak informacji jako lukę do wyjaśnienia, a nie dowód złośliwego działania.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: ZBIERZ KONTEKST',
+          knowledgeText: `Udokumentuj zasób i poproś o potwierdzenie właściciela oraz celu właściwym kanałem.`
+        },
+        {
+          scenarioText: `Zespół potwierdza, że utworzył środowisko, bo zatwierdzenie oficjalnego<br>
+            środowiska trwało zbyt długo. W maszynie mogą być dane firmowe.`,
+          btnA: 'Kopiujesz tam dodatkowe dane produkcyjne, by łatwiej odtworzyć test',
+          btnB: 'Ustalasz, jakie dane i kontrole są obecnie używane, i zgłaszasz potrzebę zespołowi IT',
+          correctBtn: 'B',
+          goodDesc: `Dobrze! Rozpoznaj rzeczywistą potrzebę i zakres danych, zanim zaplanujesz bezpieczne przeniesienie.`,
+          badEventDesc: `Dodanie kolejnych danych do niezweryfikowanego środowiska zwiększyłoby ryzyko ich utraty lub ujawnienia.`,
+          clue: `Masz już informację o powodzie uruchomienia. Sprawdź teraz zakres danych i brakujące zabezpieczenia.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: OCEŃ DANE I POTRZEBĘ',
+          knowledgeText: `Nie przenoś danych do niezarządzanego zasobu. Ustal ich wrażliwość i zaangażuj właściciela oraz IT.`
+        },
+        {
+          scenarioText: `Zespół potrzebuje nadal środowiska do testów, ale nie wymaga<br>
+            tej konkretnej maszyny ani jej ustawień.`,
+          btnA: 'Pomagasz przenieść pracę do zatwierdzonego środowiska, a zasób zamykacie po sprawdzeniu zależności',
+          btnB: 'Zostawiasz maszynę włączoną, bo ktoś może jeszcze jej potrzebować',
+          correctBtn: 'A',
+          goodDesc: `Dobrze! Rozwiązujesz potrzebę zespołu, jednocześnie ograniczając liczbę niezarządzanych zasobów.`,
+          badEventDesc: `Pozostawiony bez właściciela zasób mógłby zostać zapomniany i nieobjęty przeglądem.`,
+          clue: `Dobre rozwiązanie usuwa przyczynę obejścia procesu, nie tylko samą maszynę.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: ZASTĄP I POSPRZĄTAJ',
+          knowledgeText: `Przenieś pracę do wspieranego środowiska i usuń niepotrzebny zasób po zatwierdzonej weryfikacji.`
+        }
+      ],
+      summary: {
+        intro: `Nieznany zasób wymaga rozpoznania i uporządkowania, a nie automatycznego obwiniania zespołu.`,
+        points: [
+          'Potwierdź właściciela, przeznaczenie i używane dane.',
+          'Zgłoś potrzebę, która doprowadziła do uruchomienia obejścia.',
+          'Przenieś pracę do zarządzanego środowiska i zamknij zbędny zasób.'
+        ],
+        takeaway: `Widoczność i współpraca pomagają ograniczyć ryzyko bez blokowania uzasadnionej pracy.`
+      }
+    },
+    {
+      title: 'SPRAWA 3: DZIWNE PRZERWY W DZIAŁANIU',
+      scenarioText: `Monitoring pokazuje krótkie przerwy i spowolnienia.<br>
+        Zespół nie zna jeszcze ich przyczyny.`,
+      steps: [
+        {
+          scenarioText: `Pojawiły się dwa krótkie alerty, ale nie ma potwierdzenia<br>
+            awarii ani związku z nieznaną usługą.`,
+          btnA: 'Zapisujesz czas i zakres objawów, traktując je jako sygnał do sprawdzenia',
+          btnB: 'Ogłaszasz, że przyczyną jest nieautoryzowany system',
+          correctBtn: 'A',
+          goodDesc: `Dobrze! Objaw jest wskazówką do zbadania, ale sam nie dowodzi przyczyny.`,
+          badEventDesc: `Przedwczesne przypisanie przyczyny może skierować zespół na błędny trop.`,
+          clue: `Oddziel to, co monitoring faktycznie pokazał, od tego, co dopiero podejrzewasz.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: FAKT CZY HIPOTEZA?',
+          knowledgeText: `Zapisz obserwowane objawy i czas ich wystąpienia. Nie wyciągaj wniosków bez dodatkowych danych.`
+        },
+        {
+          scenarioText: `W okolicy czasu alertów pojawia się w inwentarzu nieopisany<br>
+            zasób, ale nie ma jeszcze potwierdzenia, że jest z nimi powiązany.`,
+          btnA: 'Zamykasz alert, bo nie ma dowodu na związek',
+          btnB: 'Porównujesz dostępne informacje i prosisz właścicieli o weryfikację zasobu',
+          correctBtn: 'B',
+          goodDesc: `Dobrze! Weryfikacja pozwala sprawdzić możliwy związek bez mylenia korelacji z przyczyną.`,
+          badEventDesc: `Zamknięcie alertu bez sprawdzenia pozostawiłoby niewyjaśniony sygnał i zasób.`,
+          clue: `Zbieżność czasowa uzasadnia sprawdzenie, ale nie przesądza o przyczynie.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: SPRAWDŹ, NIE ZAKŁADAJ',
+          knowledgeText: `Porównaj inwentarz, zgłoszone zmiany i informacje od właścicieli. Zapisz, co jest potwierdzone.`
+        },
+        {
+          scenarioText: `Właściciel potwierdza, że zasób uruchomiono bez zgłoszenia,<br>
+            aby ominąć opóźnienie w uzyskaniu narzędzia.`,
+          btnA: 'Zgłaszasz sytuację, ustalasz wpływ z IT i pomagasz znaleźć zatwierdzoną alternatywę',
+          btnB: 'Blokujesz pracownikowi dostęp do wszystkich narzędzi bez rozmowy z zespołem',
+          correctBtn: 'A',
+          goodDesc: `Dobrze! Reakcja powinna wyjaśnić ryzyko i rozwiązać potrzebę, która doprowadziła do obejścia.`,
+          badEventDesc: `Sama kara lub blokada nie wyjaśnia problemu i może zachęcić do ukrywania podobnych obejść.`,
+          clue: `Celem jest zarówno ustalenie wpływu zasobu, jak i zmniejszenie szansy na powtórzenie sytuacji.`,
+          knowledgeTitle: '&#128218; &nbsp;WSKAZÓWKA: REAGUJ BEZ OBWINIANIA',
+          knowledgeText: `Zgłoś i oceń zasób zgodnie z procedurą. Porozmawiaj o potrzebie i pomóż znaleźć wspierane rozwiązanie.`
+        }
+      ],
+      summary: {
+        intro: `Krótkie przerwy są sygnałem do sprawdzenia, nie samodzielnym dowodem na Shadow IT.`,
+        points: [
+          'Zapisz fakty i oddziel je od hipotez.',
+          'Sprawdź inwentarz oraz możliwe powiązania z innymi zdarzeniami.',
+          'Współpracuj z właścicielem i IT, by ocenić zasób oraz rozwiązać przyczynę obejścia.'
+        ],
+        takeaway: `Najpierw weryfikuj dowody; potem reaguj proporcjonalnie i usuwaj źródło problemu.`
+      }
+    }
+  ]
 };
 
-const PTS_PER_QUESTION = 10; // 5 pytań × 10 pkt = 50 pkt max za level
+const TRACKS = {
+  nonIT: { levels: LEVELS },
+  it: { levels: [IT_LEVEL_01, IT_LEVEL_02, IT_LEVEL_03, IT_LEVEL_04] }
+};
+
+const PTS_PER_QUESTION = 10;
 
 let security_score = 0;
 let currentTrack = 'nonIT';
 let currentLevel = 0;
 let currentQuestion = 0;
+let currentScenarioStep = 0;
 let bgScene = null; // referencja do sceny Phaser
 
 function getActiveTrack() {
@@ -454,11 +673,75 @@ function getActiveLevel() {
 }
 
 function getTrackMaxScore() {
-  const questionCount = getActiveTrack().levels.reduce(
-    (total, level) => total + level.questions.length,
+  const decisionCount = getActiveTrack().levels.reduce(
+    (total, level) => total + level.questions.reduce(
+      (levelTotal, question) => levelTotal + (question.steps ? question.steps.length : 1),
+      0
+    ),
     0
   );
-  return questionCount * PTS_PER_QUESTION;
+  return decisionCount * PTS_PER_QUESTION;
+}
+
+function chooseTrack(track) {
+  currentTrack = track === 'it' ? 'it' : 'nonIT';
+  currentLevel = 0;
+  currentQuestion = 0;
+  currentScenarioStep = 0;
+  security_score = 0;
+  updateScore();
+  if (bgScene) bgScene.updateDungeonProgress(0, getTrackMaxScore());
+
+  renderModuleSelection();
+  document.getElementById('btn-path-home').classList.remove('hidden');
+  showScreen('screen-modules');
+}
+
+function renderModuleSelection() {
+  const list = document.getElementById('module-list');
+  const levels = getActiveTrack().levels;
+  const trackName = currentTrack === 'it' ? 'IT' : 'non-IT';
+
+  document.getElementById('module-track-description').textContent =
+    `Ścieżka ${trackName} · wybierz moduł, od którego chcesz zacząć.`;
+  list.replaceChildren();
+
+  levels.forEach((level, index) => {
+    const decisionCount = level.questions.reduce(
+      (total, question) => total + (question.steps ? question.steps.length : 1),
+      0
+    );
+    const moduleButton = document.createElement('button');
+    const title = document.createElement('span');
+    const details = document.createElement('span');
+
+    moduleButton.type = 'button';
+    moduleButton.className = 'module-choice';
+    title.className = 'module-choice-title';
+    title.textContent = level.label;
+    details.className = 'module-choice-details';
+    details.textContent = `${level.questions.length} scenariuszy · ${decisionCount} decyzji`;
+    moduleButton.append(title, details);
+    moduleButton.addEventListener('click', () => startModule(index));
+    list.appendChild(moduleButton);
+  });
+}
+
+function startModule(levelIndex) {
+  currentLevel = levelIndex;
+  currentQuestion = 0;
+  currentScenarioStep = 0;
+  security_score = 0;
+  updateScore();
+  if (bgScene) bgScene.updateDungeonProgress(0, getTrackMaxScore());
+
+  showScreen('screen-scenario');
+  loadLevel(levelIndex);
+}
+
+function returnToPathSelection() {
+  document.getElementById('btn-path-home').classList.add('hidden');
+  showScreen('screen-path');
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -764,6 +1047,7 @@ function loadLevel(lvlIndex) {
 
   document.getElementById('good-final-section').classList.add('hidden');
   document.getElementById('good-next-section').classList.add('hidden');
+  document.getElementById('multi-step-summary-section').classList.add('hidden');
   document.getElementById('screen-good').classList.add('hidden');
   document.getElementById('screen-bad').classList.add('hidden');
 
@@ -772,33 +1056,67 @@ function loadLevel(lvlIndex) {
   loadQuestion(0);
 }
 
+function getActiveDecision() {
+  const lvl = getActiveLevel();
+  const q = lvl.questions[currentQuestion];
+  return q.steps ? q.steps[currentScenarioStep] : q;
+}
+
 // Ładuje pytanie o danym indeksie
 function loadQuestion(qIndex) {
   currentQuestion = qIndex;
+  currentScenarioStep = 0;
+  renderQuestion();
+}
+
+function renderQuestion() {
   const lvl = getActiveLevel();
-  const q = lvl.questions[qIndex];
+  const q = lvl.questions[currentQuestion];
+  const isMultiStep = Boolean(q.steps);
+  const decision = getActiveDecision();
   const btnA = document.getElementById('btn-a');
   const btnB = document.getElementById('btn-b');
+  const clueSection = document.getElementById('scenario-clue-section');
+  const clueToggle = document.getElementById('scenario-clue-toggle');
+  const clue = document.getElementById('scenario-clue');
 
-  document.getElementById('question-counter').textContent =
-    `Pytanie ${qIndex + 1} / ${lvl.questions.length}`;
-  document.getElementById('scenario-text').innerHTML = q.scenarioText;
+  document.getElementById('question-counter').textContent = isMultiStep
+    ? `Sprawa ${currentQuestion + 1} / ${lvl.questions.length} · Krok ${currentScenarioStep + 1} / ${q.steps.length}`
+    : `Pytanie ${currentQuestion + 1} / ${lvl.questions.length}`;
+  document.getElementById('scenario-text').innerHTML = isMultiStep
+    ? `<strong class="multi-step-title">${q.title}</strong><span class="multi-step-context">${q.scenarioText}</span><span class="multi-step-prompt">${decision.scenarioText}</span>`
+    : q.scenarioText;
 
-  btnA.innerHTML = `A \u00a0\u2014\u00a0 ${q.btnA}`;
-  btnB.innerHTML = `B \u00a0\u2014\u00a0 ${q.btnB}`;
+  btnA.innerHTML = `A \u00a0\u2014\u00a0 ${decision.btnA}`;
+  btnB.innerHTML = `B \u00a0\u2014\u00a0 ${decision.btnB}`;
 
-  if (q.correctBtn === 'A') {
+  if (decision.correctBtn === 'A') {
     btnA.onclick = handleGoodChoice;
     btnB.onclick = handleBadChoice;
   } else {
     btnA.onclick = handleBadChoice;
     btnB.onclick = handleGoodChoice;
   }
+
+  clueSection.classList.toggle('hidden', !isMultiStep);
+  clue.classList.add('hidden');
+  clue.textContent = isMultiStep ? decision.clue : '';
+  clueToggle.setAttribute('aria-expanded', 'false');
+  clueToggle.textContent = 'Pokaż wskazówkę';
+  if (!isMultiStep) {
+    document.getElementById('good-next-button').textContent = 'Następne pytanie →';
+  }
+  clueToggle.onclick = () => {
+    const isExpanded = clueToggle.getAttribute('aria-expanded') === 'true';
+    clueToggle.setAttribute('aria-expanded', String(!isExpanded));
+    clueToggle.textContent = isExpanded ? 'Pokaż wskazówkę' : 'Ukryj wskazówkę';
+    clue.classList.toggle('hidden', isExpanded);
+  };
 }
 
-// ZŁA DECYZJA – Level 01 i 02 nie odejmują pkt
+// Zła decyzja wyświetla wyjaśnienie i pozwala ponowić wybór bez utraty punktów.
 function handleBadChoice() {
-  const q = getActiveLevel().questions[currentQuestion];
+  const q = getActiveDecision();
   document.getElementById('bad-event-desc').innerHTML = q.badEventDesc;
   document.getElementById('knowledge-title').innerHTML = q.knowledgeTitle;
   document.getElementById('knowledge-text').innerHTML = q.knowledgeText;
@@ -810,6 +1128,29 @@ function handleBadChoice() {
   if (bgScene) bgScene.flashRed();
 }
 
+function showLevelCompletion() {
+  const lvl = getActiveLevel();
+  const isLastL = currentLevel === getActiveTrack().levels.length - 1;
+
+  document.getElementById('good-next-section').classList.add('hidden');
+  document.getElementById('multi-step-summary-section').classList.add('hidden');
+  document.getElementById('good-final-section').classList.remove('hidden');
+  document.getElementById('level-end-text').textContent = lvl.endText;
+  document.getElementById('score-summary').textContent =
+    `Wynik po ${lvl.footerName}: ${security_score} / ${getTrackMaxScore()}  ·  ${security_score} pkt łącznie`;
+
+  setTimeout(() => {
+    const fill = document.getElementById('progress-fill');
+    fill.style.width = (security_score / getTrackMaxScore() * 100) + '%';
+    fill.style.background = security_score > Math.round(0.7 * getTrackMaxScore()) ? 'var(--success)'
+      : security_score > Math.round(0.4 * getTrackMaxScore()) ? 'var(--warn)'
+        : 'var(--danger)';
+  }, 60);
+
+  document.getElementById('btn-next-level').classList.toggle('hidden', isLastL);
+  document.getElementById('btn-game-complete').classList.toggle('hidden', !isLastL);
+}
+
 // DOBRA DECYZJA – +10 pkt za pytanie
 function handleGoodChoice() {
   security_score = Math.min(getTrackMaxScore(), security_score + PTS_PER_QUESTION);
@@ -817,7 +1158,8 @@ function handleGoodChoice() {
   if (bgScene) bgScene.updateDungeonProgress(security_score, getTrackMaxScore());
 
   const lvl = getActiveLevel();
-  const q = lvl.questions[currentQuestion];
+  const question = lvl.questions[currentQuestion];
+  const q = getActiveDecision();
   const isLastQ = currentQuestion === lvl.questions.length - 1;
   const isLastL = currentLevel === getActiveTrack().levels.length - 1;
 
@@ -825,28 +1167,24 @@ function handleGoodChoice() {
   document.getElementById('screen-good').classList.remove('hidden');
   document.getElementById('good-desc').innerHTML = q.goodDesc;
 
-  if (isLastQ) {
-    document.getElementById('good-next-section').classList.add('hidden');
-    document.getElementById('good-final-section').classList.remove('hidden');
-    document.getElementById('level-end-text').textContent = lvl.endText;
-    document.getElementById('score-summary').textContent =
-      `Wynik po ${lvl.footerName}: ${security_score} / ${getTrackMaxScore()}  ·  ${security_score} pkt łącznie`;
-
-    setTimeout(() => {
-      const fill = document.getElementById('progress-fill');
-      fill.style.width = (security_score / getTrackMaxScore() * 100) + '%';
-      fill.style.background = security_score > Math.round(0.7 * getTrackMaxScore()) ? 'var(--success)'
-        : security_score > Math.round(0.4 * getTrackMaxScore()) ? 'var(--warn)'
-          : 'var(--danger)';
-    }, 60);
-
-    document.getElementById('btn-next-level').classList.toggle('hidden', isLastL);
-    document.getElementById('btn-game-complete').classList.toggle('hidden', !isLastL);
+  if (question.steps) {
+    const isLastStep = currentScenarioStep === question.steps.length - 1;
+    document.getElementById('good-next-section').classList.remove('hidden');
+    document.getElementById('good-final-section').classList.add('hidden');
+    document.getElementById('multi-step-summary-section').classList.add('hidden');
+    document.getElementById('good-progress-text').textContent =
+      `Krok ${currentScenarioStep + 1} z ${question.steps.length} ukończony · +${PTS_PER_QUESTION} pkt`;
+    document.getElementById('good-next-button').textContent =
+      isLastStep ? 'Zobacz podsumowanie sprawy' : 'Następny krok →';
+  } else if (isLastQ) {
+    showLevelCompletion();
   } else {
     document.getElementById('good-next-section').classList.remove('hidden');
     document.getElementById('good-final-section').classList.add('hidden');
+    document.getElementById('multi-step-summary-section').classList.add('hidden');
     document.getElementById('good-progress-text').textContent =
       `+${PTS_PER_QUESTION} pkt  ·  Pytanie ${currentQuestion + 1} z ${lvl.questions.length} zaliczone`;
+    document.getElementById('good-next-button').textContent = 'Następne pytanie →';
   }
 
   triggerFlash('green');
@@ -855,7 +1193,40 @@ function handleGoodChoice() {
 
 // Przejście do kolejnego pytania
 function nextQuestion() {
+  const question = getActiveLevel().questions[currentQuestion];
+  if (question.steps) {
+    if (currentScenarioStep < question.steps.length - 1) {
+      currentScenarioStep++;
+      document.getElementById('screen-good').classList.add('hidden');
+      document.getElementById('screen-scenario').classList.remove('hidden');
+      renderQuestion();
+      return;
+    }
+
+    const summary = question.summary;
+    document.getElementById('good-next-section').classList.add('hidden');
+    document.getElementById('multi-step-summary-intro').textContent = summary.intro;
+    document.getElementById('multi-step-summary-list').innerHTML =
+      summary.points.map(point => `<li>${point}</li>`).join('');
+    document.getElementById('multi-step-summary-takeaway').textContent = summary.takeaway;
+    document.getElementById('multi-step-summary-section').classList.remove('hidden');
+    return;
+  }
+
   document.getElementById('screen-good').classList.add('hidden');
+  document.getElementById('screen-scenario').classList.remove('hidden');
+  loadQuestion(currentQuestion + 1);
+}
+
+function continueAfterMultiStepScenario() {
+  const isLastQuestion = currentQuestion === getActiveLevel().questions.length - 1;
+  if (isLastQuestion) {
+    showLevelCompletion();
+    return;
+  }
+
+  document.getElementById('screen-good').classList.add('hidden');
+  document.getElementById('multi-step-summary-section').classList.add('hidden');
   document.getElementById('screen-scenario').classList.remove('hidden');
   loadQuestion(currentQuestion + 1);
 }
@@ -879,8 +1250,10 @@ function resetGame() {
   currentTrack = 'nonIT';
   currentLevel = 0;
   currentQuestion = 0;
+  currentScenarioStep = 0;
   updateScore();
   if (bgScene) bgScene.updateDungeonProgress(0, getTrackMaxScore());
+  document.getElementById('btn-path-home').classList.add('hidden');
   showScreen('screen-path');
 }
 
