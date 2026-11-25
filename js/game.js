@@ -350,9 +350,90 @@ const IT_LEVEL_02 = {
   ]
 };
 
+const IT_LEVEL_03 = {
+  id: 3,
+  label: 'POZIOM 03 : INCIDENT RESPONSE',
+  footerName: 'Poziom 03: Incident Response',
+  endText: 'KONIEC POZIOMU 03',
+  iconClass: 'level-icon',
+  iconHTML: '&#9881;',
+  questions: [
+    {
+      scenarioText: `Otrzymujesz kilka nieoczekiwanych powiadomień MFA,<br>
+        choć nie próbujesz logować się do żadnego systemu.`,
+      btnA: 'Zatwierdzasz jedno z nich, żeby powiadomienia przestały przychodzić',
+      btnB: 'Odrzucasz prośby i zgłaszasz je zespołowi bezpieczeństwa',
+      correctBtn: 'B',
+      goodDesc: `Dobrze! Nie zatwierdzaj nieoczekiwanych próśb MFA.<br>
+        Mogą oznaczać, że ktoś próbuje użyć Twoich danych logowania.`,
+      badEventDesc: `Nieoczekiwane logowanie zostało zatwierdzone!<br>
+        Akceptacja prośby MFA, której samodzielnie nie rozpoczęto, może dać dostęp do konta.`,
+      knowledgeTitle: '&#128218; &nbsp;PIGUŁKA WIEDZY: NIEOCZEKIWANE MFA',
+      knowledgeText: `Zatwierdzaj MFA wyłącznie dla logowania, które samodzielnie rozpocząłeś.<br>
+        Odrzuć nieoczekiwane prośby, zgłoś je i postępuj zgodnie z procedurą ochrony konta.`
+    },
+    {
+      scenarioText: `Monitoring wskazuje nietypowe logowanie uprzywilejowanego konta<br>
+        z lokalizacji i urządzenia, których nie rozpoznajesz.`,
+      btnA: 'Weryfikujesz alert i zgłaszasz go zgodnie z procedurą reagowania',
+      btnB: 'Zamykasz alert — konto należy do administratora',
+      correctBtn: 'A',
+      goodDesc: `Dobrze! Alert dotyczący konta uprzywilejowanego wymaga weryfikacji.<br>
+        Użyj zatwierdzonego kanału i zachowaj szczegóły zdarzenia.`,
+      badEventDesc: `Podejrzane logowanie pozostało bez weryfikacji!<br>
+        Sam fakt, że konto jest znane, nie potwierdza, że używa go jego właściciel.`,
+      knowledgeTitle: '&#128218; &nbsp;PIGUŁKA WIEDZY: ALERTY LOGOWANIA',
+      knowledgeText: `Weryfikuj nietypowe logowania, zwłaszcza do kont uprzywilejowanych.<br>
+        Zgłaszaj alert właściwym osobom i zachowuj informacje potrzebne do analizy zdarzenia.`
+    },
+    {
+      scenarioText: `Współpracownik informuje, że jego laptop nagle zaczął działać nietypowo<br>
+        i pojawił się komunikat żądający okupu za pliki.`,
+      btnA: 'Odłączasz urządzenie od sieci zgodnie z procedurą i pilnie zgłaszasz incydent',
+      btnB: 'Uruchamiasz ponownie komputer i próbujesz samodzielnie usunąć komunikat',
+      correctBtn: 'A',
+      goodDesc: `Dobrze! Podejrzenie ransomware wymaga szybkiego zgłoszenia i ograniczenia łączności<br>
+        zgodnie z procedurą organizacji.`,
+      badEventDesc: `Podejrzane urządzenie pozostało podłączone do sieci!<br>
+        Samodzielne działania mogą utrudnić reakcję i zwiększyć skutki incydentu.`,
+      knowledgeTitle: '&#128218; &nbsp;PIGUŁKA WIEDZY: PODEJRZENIE RANSOMWARE',
+      knowledgeText: `Postępuj według firmowej procedury reagowania. Zgłoś incydent niezwłocznie<br>
+        i nie podejmuj działań, które mogą zatrzeć ślady lub rozszerzyć skutki zdarzenia.`
+    },
+    {
+      scenarioText: `Podczas analizy zgłoszenia zauważasz, że istotne logi z systemu<br>
+        zaczynają znikać lub są nadpisywane.`,
+      btnA: 'Zapisujesz istotne szczegóły i eskalujesz problem zespołowi reagowania',
+      btnB: 'Czyścisz pozostałe logi, aby zrobić miejsce na nowe',
+      correctBtn: 'A',
+      goodDesc: `Dobrze! Logi mogą być ważnym materiałem do ustalenia przebiegu zdarzenia.<br>
+        Eskaluj problem i zabezpiecz informacje zgodnie z procedurą.`,
+      badEventDesc: `Dane potrzebne do analizy incydentu zostały utracone!<br>
+        Usuwanie logów może uniemożliwić odtworzenie zdarzeń i ocenę ich wpływu.`,
+      knowledgeTitle: '&#128218; &nbsp;PIGUŁKA WIEDZY: ZABEZPIECZANIE LOGÓW',
+      knowledgeText: `Nie usuwaj ani nie modyfikuj logów związanych z incydentem.<br>
+        Zabezpieczaj je i przekazuj uprawnionemu zespołowi zgodnie z procedurą organizacji.`
+    },
+    {
+      scenarioText: `Po incydencie zespół proponuje natychmiast zamknąć zgłoszenie,<br>
+        choć nie ustalono jeszcze przyczyny ani zakresu zdarzenia.`,
+      btnA: 'Zamykasz zgłoszenie — usługa znów działa',
+      btnB: 'Dokumentujesz ustalenia i czekasz na ocenę oraz formalne zamknięcie',
+      correctBtn: 'B',
+      goodDesc: `Dobrze! Przywrócenie działania usługi nie zastępuje analizy incydentu.<br>
+        Udokumentowane ustalenia pomagają ograniczyć ryzyko powtórki.`,
+      badEventDesc: `Incydent zamknięto bez ustalenia przyczyny i zakresu!<br>
+        Nierozpoznany problem może pozostać aktywny lub powrócić.`,
+      knowledgeTitle: '&#128218; &nbsp;PIGUŁKA WIEDZY: ZAMYKANIE INCYDENTU',
+      knowledgeText: `Zamknięcie incydentu powinno opierać się na udokumentowanej analizie,<br>
+        ocenie skutków i spełnieniu kryteriów organizacji — nie tylko na przywróceniu usługi.`
+    }
+  ]
+};
+
 const TRACKS = {
   nonIT: { levels: LEVELS },
-  it: { levels: [IT_TRACK, IT_LEVEL_02] }
+  it: { levels: [IT_TRACK, IT_LEVEL_02, IT_LEVEL_03] }
 };
 
 const PTS_PER_QUESTION = 10; // 5 pytań × 10 pkt = 50 pkt max za level
