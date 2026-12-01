@@ -12,7 +12,6 @@
 
   <!-- Phaser 3 – tylko tło, inicjalizowany raz na całą sesję -->
   <script src="https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.js"></script>
-
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -27,22 +26,60 @@
         <span id="brand">&gt;&gt;&nbsp; SHADOW ACCESS</span>
         <!-- Dynamicznie aktualizowany przez loadLevel() -->
         <span id="level-label">POZIOM 01 : BRAMA</span>
+        <div id="user-area" style="display:flex;gap:12px;align-items:center;">
+          <button id="btn-path-home" class="btn-retry hidden" onclick="returnToPathSelection()" style="padding:8px 12px;font-size:13px;">Wybierz ścieżkę</button>
+          <span id="user-info" style="font-size:13px;color:var(--txt-mid);">Niezalogowany</span>
+          <button id="btn-continue" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;">Kontynuuj</button>
+          <button id="btn-save" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;">Zapisz postęp</button>
+          <button id="btn-logout" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--txt-mid);">Wyloguj</button>
+        </div>
       </header>
 
       <div id="score-widget" aria-live="polite">
         <span id="score-label">SECURITY SCORE</span>
-        <span id="score-value" style="color:var(--danger)">0 / 200</span>
+        <span id="score-value" style="color:var(--danger)">0 / 100</span>
       </div>
 
       <main id="content">
+        <!-- SCREEN PATH: WYBÓR ŚCIEŻKI -->
+        <div id="screen-path" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">Wybierz ścieżkę edukacji</div>
+          <p class="scenario-text">
+            Wybierz swoją rolę i sprawdź najważniejsze zagrożenia dla personelu spoza IT lub zespołu programistów i DevOps.
+          </p>
+          <div class="btn-row">
+            <button class="btn-choice" onclick="chooseTrack('nonIT')">Personel spoza IT</button>
+            <button class="btn-choice" onclick="chooseTrack('it')">Personel IT</button>
+          </div>
+        </div>
 
-        <!-- SCREEN 1: SCENARIUSZ (treść ustawiana dynamicznie przez JS) -->
+        <div id="screen-modules" class="panel hidden">
+          <div class="door-icon">
+            <div class="door-shape"></div>
+          </div>
+          <div class="situation-tag">Wybierz moduł</div>
+          <p id="module-track-description" class="scenario-text"></p>
+          <div id="module-list" class="module-list" aria-label="Moduły wybranej ścieżki"></div>
+          <button class="btn-retry" onclick="returnToPathSelection()">
+            &larr; &nbsp;Wróć do wyboru ścieżek
+          </button>
+        </div>
+
+        <!-- SCREEN 1: SCENARIUSZ -->
         <div id="screen-scenario" class="panel">
-          <!-- Ikona dynamicznie zmieniana przez loadLevel() -->
           <div id="level-icon" class="door-icon"><div class="door-shape"></div></div>
           <span class="question-counter" id="question-counter">Pytanie 1 / 5</span>
           <div class="situation-tag">&#9888; &nbsp;SYTUACJA BEZPIECZEŃSTWA</div>
           <p class="scenario-text" id="scenario-text"></p>
+          <div id="scenario-clue-section" class="scenario-clue-section hidden">
+            <button id="scenario-clue-toggle" class="btn-retry scenario-clue-toggle" type="button" aria-expanded="false">
+              Pokaż wskazówkę
+            </button>
+            <p id="scenario-clue" class="scenario-clue hidden"></p>
+          </div>
           <div class="btn-row">
             <button id="btn-a" class="btn-choice"></button>
             <button id="btn-b" class="btn-choice"></button>
@@ -50,13 +87,13 @@
           <p class="hint">Kliknij opcję, aby podjąć decyzję</p>
         </div>
 
-        <!-- SCREEN 2: ZŁA DECYZJA (treść ustawiana dynamicznie przez JS) -->
+        <!-- SCREEN 2: ZŁA DECYZJA -->
         <div id="screen-bad" class="panel hidden">
           <div class="alert-icon">
             <div class="alert-triangle"></div>
             <div class="alert-inner">!</div>
           </div>
-          <div class="bad-header">&#9940; &nbsp;NARUSZENIE BEZPIECZEŃSTWA!</div>
+          <div class="bad-header" id="bad-header">&#9940; &nbsp;NARUSZENIE BEZPIECZEŃSTWA!</div>
           <p class="event-desc" id="bad-event-desc"></p>
           <div class="knowledge-box">
             <div class="k-title" id="knowledge-title"></div>
@@ -73,18 +110,26 @@
           <div class="good-header">DOSKONAŁA DECYZJA!</div>
           <p class="event-desc" id="good-desc"></p>
 
-          <!-- Widoczny między pytaniami (pytania 1–4) -->
           <div id="good-next-section" class="hidden">
             <p class="score-summary" id="good-progress-text"></p>
-            <button class="btn-retry" onclick="nextQuestion()">
+            <button id="good-next-button" class="btn-retry" onclick="nextQuestion()">
               Następne pytanie &rarr;
             </button>
           </div>
 
-          <!-- Widoczny po ostatnim pytaniu levelu -->
+          <div id="multi-step-summary-section" class="multi-step-summary-section hidden">
+            <div class="separator"></div>
+            <div class="good-header">PODSUMOWANIE SPRAWY</div>
+            <p id="multi-step-summary-intro" class="event-desc"></p>
+            <ol id="multi-step-summary-list" class="multi-step-summary-list"></ol>
+            <p id="multi-step-summary-takeaway" class="multi-step-summary-takeaway"></p>
+            <button class="btn-retry" onclick="continueAfterMultiStepScenario()">
+              Kontynuuj poziom &rarr;
+            </button>
+          </div>
+
           <div id="good-final-section" class="hidden">
             <div class="separator"></div>
-            <!-- Tekst dynamicznie ustawiany przez handleGoodChoice() -->
             <div class="level-end" id="level-end-text"></div>
             <p class="score-summary" id="score-summary"></p>
             <div class="progress-wrap">
@@ -94,18 +139,15 @@
               <button class="btn-retry" onclick="resetGame()">
                 &#8635; &nbsp;Zagraj od początku
               </button>
-              <!-- Przycisk "Następny poziom" – ukrywany po ostatnim levelu -->
               <button id="btn-next-level" class="btn-next-level" onclick="goToNextLevel()">
                 Następny poziom &nbsp;&rarr;
               </button>
-              <!-- Przycisk "Koniec gry" – widoczny tylko po ostatnim levelu -->
               <button id="btn-game-complete" class="btn-next-level hidden" disabled style="opacity:0.5; cursor:default;">
                 &#127942; &nbsp;Gra ukończona!
               </button>
             </div>
           </div>
         </div>
-
       </main>
 
       <footer id="footer">
@@ -115,6 +157,14 @@
     </div>
   </div>
 
+  <script>
+    function showScreen(id) {
+      const panels = document.querySelectorAll('.panel');
+      panels.forEach(panel => panel.classList.add('hidden'));
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+  </script>
   <script src="js/game.js"></script>
 </body>
 </html>

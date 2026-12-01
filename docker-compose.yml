@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:15
+    container_name: shadow_access_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shadow
+      POSTGRES_PASSWORD: shadowpass
+      POSTGRES_DB: shadow_access
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - '5432:5432'
+
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: shadow-access-api
+    restart: unless-stopped
+    depends_on:
+      - db
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_URL: postgres://shadow:shadowpass@db:5432/shadow_access
+      PORT: '3000'
+
+volumes:
+  db_data:
