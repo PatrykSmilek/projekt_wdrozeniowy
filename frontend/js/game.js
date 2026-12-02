@@ -14,7 +14,8 @@ import {
   saveLocalProgress,
   clearLocalProgress,
   fetchRemoteProgress,
-  saveRemoteProgress
+  saveRemoteProgress,
+  recordAttempt
 } from './api.js';
 import { background } from './background.js';
 import {
@@ -75,12 +76,13 @@ export function chooseTrack(track) {
   state.level = 0;
   state.question = 0;
   state.step = 0;
+  state.completed = false;
   resetScore();
 
   renderModuleSelection();
   show('btn-path-home');
   navigateToScreen('screen-modules');
-  persistProgress();
+  saveLocalProgress(createSnapshot());
 }
 
 function renderModuleSelection() {
@@ -111,6 +113,7 @@ function renderModuleSelection() {
 function startModule(levelIndex) {
   state.question = 0;
   state.step = 0;
+  state.completed = false;
   resetScore();
 
   loadLevel(levelIndex);
@@ -120,7 +123,7 @@ function startModule(levelIndex) {
 export function returnToPathSelection() {
   hide('btn-path-home');
   navigateToScreen('screen-path');
-  persistProgress();
+  saveLocalProgress(createSnapshot());
 }
 
 function loadLevel(levelIndex) {
@@ -180,7 +183,19 @@ export function toggleClue() {
 }
 
 export function answer(choice) {
-  if (choice === getActiveDecision().correctBtn) {
+  const isCorrect = choice === getActiveDecision().correctBtn;
+  if (state.username) {
+    recordAttempt({
+      username: state.username,
+      track: state.track,
+      levelIndex: state.level,
+      questionIndex: state.question,
+      stepIndex: state.step,
+      choice,
+      isCorrect
+    });
+  }
+  if (isCorrect) {
     handleGoodChoice();
   } else {
     handleBadChoice();
@@ -250,6 +265,9 @@ function showLevelCompletion() {
   const lvl = getActiveLevel();
   const isLastLevel = state.level === getActiveTrack().levels.length - 1;
   const maxScore = getMaxScore();
+  if (isLastLevel) {
+    state.completed = true;
+  }
 
   hide('good-next-section', 'multi-step-summary-section');
   show('good-final-section');
@@ -311,6 +329,7 @@ export function retryQuestion() {
 
 export function resetGame() {
   state.score = 0;
+  state.completed = false;
   state.track = 'nonIT';
   state.level = 0;
   state.question = 0;
@@ -319,7 +338,7 @@ export function resetGame() {
   background.updateProgress(0, getMaxScore());
   hide('btn-path-home');
   navigateToScreen('screen-path');
-  persistProgress();
+  saveLocalProgress(createSnapshot());
 }
 
 function restoreViewFromState() {
