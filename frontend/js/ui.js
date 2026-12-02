@@ -1,5 +1,3 @@
-// Operacje na DOM: przełączanie ekranów, wynik, błyski, pasek postępu, nagłówek gracza i powiadomienia.
-
 export const $ = id => document.getElementById(id);
 
 export function show(...ids) {
@@ -19,7 +17,6 @@ export function showScreen(id) {
   show(id);
 }
 
-// Progi: >70% zielony | >40% żółty | reszta czerwony
 function scoreColor(score, maxScore) {
   if (score > Math.round(0.7 * maxScore)) return 'var(--success)';
   if (score > Math.round(0.4 * maxScore)) return 'var(--warn)';
@@ -35,7 +32,7 @@ export function updateScore(score, maxScore) {
 export function triggerFlash(type) {
   const el = $('flash');
   el.className = '';
-  void el.offsetWidth; // wymuszenie reflow, żeby animacja odpaliła ponownie
+  void el.offsetWidth; // wymuszenie reflow, żeby animacja CSS odpaliła ponownie
   el.className = 'flash-' + type;
 }
 

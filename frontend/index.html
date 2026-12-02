@@ -6,11 +6,9 @@
   <title>Shadow Access – Strażnik Infrastruktury</title>
   <meta name="description" content="Interaktywna gra edukacyjna o cyberbezpieczeństwie fizycznym i cyfrowym." />
 
-  <!-- Inter – natywny rendering czcionki, brak blur canvas -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Phaser 3 – tylko tło, inicjalizowany raz na całą sesję -->
   <script src="https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.js"></script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -24,7 +22,6 @@
 
       <header id="header">
         <span id="brand">&gt;&gt;&nbsp; SHADOW ACCESS</span>
-        <!-- Dynamicznie aktualizowany przez loadLevel() -->
         <span id="level-label">POZIOM 01 : BRAMA</span>
         <div id="user-area" class="user-area">
           <button id="btn-path-home" class="btn-retry btn-header hidden" data-action="path-home">Wybierz ścieżkę</button>
@@ -42,7 +39,6 @@
       </div>
 
       <main id="content">
-        <!-- SCREEN PATH: WYBÓR ŚCIEŻKI -->
         <div id="screen-path" class="panel hidden">
           <div class="door-icon">
             <div class="door-shape"></div>
@@ -69,7 +65,6 @@
           </button>
         </div>
 
-        <!-- SCREEN 1: SCENARIUSZ -->
         <div id="screen-scenario" class="panel">
           <div id="level-icon" class="door-icon"><div class="door-shape"></div></div>
           <span class="question-counter" id="question-counter">Pytanie 1 / 5</span>
@@ -88,7 +83,6 @@
           <p class="hint">Kliknij opcję, aby podjąć decyzję</p>
         </div>
 
-        <!-- SCREEN 2: ZŁA DECYZJA -->
         <div id="screen-bad" class="panel hidden">
           <div class="alert-icon">
             <div class="alert-triangle"></div>
@@ -105,7 +99,6 @@
           </button>
         </div>
 
-        <!-- SCREEN 3: DOBRA DECYZJA -->
         <div id="screen-good" class="panel hidden">
           <div class="check-icon">&#10003;</div>
           <div class="good-header">DOSKONAŁA DECYZJA!</div>

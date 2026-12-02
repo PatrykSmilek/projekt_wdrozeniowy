@@ -1,6 +1,4 @@
-// Scena tła Phaser: siatka, loch na dole ekranu i postać pokazująca postęp gracza.
-// Phaser jest ładowany globalnie z CDN w index.html.
-
+// Phaser jest ładowany globalnie z CDN w index.html (brak importu ES).
 export class BackgroundScene extends Phaser.Scene {
   constructor(onReady) {
     super({ key: 'BackgroundScene' });

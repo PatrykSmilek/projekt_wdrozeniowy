@@ -1,4 +1,3 @@
-// Punkt wejścia: podpina przyciski (atrybut data-action), formularz logowania i uruchamia grę.
 import * as game from './game.js';
 import { initBackground } from './background.js';
 import { $ } from './ui.js';

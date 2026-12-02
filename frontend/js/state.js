@@ -1,4 +1,3 @@
-// Stan rozgrywki i funkcje pomocnicze do odczytu oraz serializacji aktywnej sesji.
 import { TRACKS, PTS_PER_DECISION, countDecisions } from './data/index.js';
 
 export const state = {
@@ -26,7 +25,6 @@ export function getActiveQuestion() {
   return questions[Math.min(state.question, questions.length - 1)];
 }
 
-// Dla pytań wieloetapowych zwraca bieżący krok, w pozostałych przypadkach samo pytanie.
 export function getActiveDecision() {
   const question = getActiveQuestion();
   if (!question.steps) return question;
@@ -51,7 +49,7 @@ export function createSnapshot() {
   };
 }
 
-// Przyjmuje dane zarówno z localStorage, jak i z odpowiedzi API (snake_case).
+// Obsługuje zarówno format z localStorage (camelCase), jak i wiersz z PostgreSQL (snake_case).
 export function applySnapshot(raw) {
   if (!raw) return;
 

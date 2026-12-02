@@ -1,4 +1,3 @@
-// Rejestr ścieżek gry. Nowy moduł dodajesz w levels-*.js, a nową ścieżkę tutaj.
 import { NON_IT_LEVELS } from './levels-nonit.js';
 import { IT_LEVELS } from './levels-it.js';
 
@@ -9,7 +8,7 @@ export const TRACKS = {
 
 export const PTS_PER_DECISION = 10;
 
-// Pytanie wieloetapowe (z polem `steps`) liczy się jako tyle decyzji, ile ma kroków.
+// Scenariusze wieloetapowe (z tablicą `steps`) dają punkty za każdy krok osobno.
 export function countDecisions(level) {
   return level.questions.reduce(
     (total, question) => total + (question.steps ? question.steps.length : 1),

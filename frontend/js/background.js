@@ -1,4 +1,3 @@
-// Inicjalizacja Phasera i bezpieczny dostęp do sceny tła z logiki gry.
 import { BackgroundScene } from './scenes/BackgroundScene.js';
 
 let game = null;

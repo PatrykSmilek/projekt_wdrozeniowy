@@ -1,4 +1,3 @@
-// Komunikacja z REST API (/api/progress) oraz lokalny zapis awaryjny w localStorage.
 const STORAGE_KEY = 'shadow_access_state_v1';
 const API_BASE = '/api';
 

@@ -1,7 +1,4 @@
-// Ścieżka dla personelu spoza IT: tailgating i phishing.
-
 export const NON_IT_LEVELS = [
-  // ── POZIOM 01: BRAMA ── Tailgating ──────────────────────
   {
     id: 1,
     label: 'POZIOM 01 : BRAMA',
@@ -93,7 +90,6 @@ export const NON_IT_LEVELS = [
     ]
   },
 
-  // ── POZIOM 02: PULPIT ── Phishing i socjotechnika ────────
   {
     id: 2,
     label: 'POZIOM 02 : PULPIT',

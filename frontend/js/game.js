@@ -1,4 +1,3 @@
-// Przebieg rozgrywki: wybór ścieżki i modułu, pytania, punkty, przejścia oraz zapis/odczyt postępu.
 import { PTS_PER_DECISION, countDecisions } from './data/index.js';
 import {
   state,
@@ -71,8 +70,6 @@ function applyLevelHeader(lvl) {
   icon.innerHTML = lvl.iconHTML;
 }
 
-// ── Wybór ścieżki i modułu ─────────────────────────────────
-
 export function chooseTrack(track) {
   state.track = track === 'it' ? 'it' : 'nonIT';
   state.level = 0;
@@ -125,8 +122,6 @@ export function returnToPathSelection() {
   navigateToScreen('screen-path');
   persistProgress();
 }
-
-// ── Poziomy i pytania ──────────────────────────────────────
 
 function loadLevel(levelIndex) {
   const { levels } = getActiveTrack();
@@ -183,8 +178,6 @@ function setClueVisible(visible) {
 export function toggleClue() {
   setClueVisible($('scenario-clue-toggle').getAttribute('aria-expanded') !== 'true');
 }
-
-// ── Odpowiedzi ─────────────────────────────────────────────
 
 export function answer(choice) {
   if (choice === getActiveDecision().correctBtn) {
@@ -269,8 +262,6 @@ function showLevelCompletion() {
   toggle('btn-game-complete', isLastLevel);
 }
 
-// ── Nawigacja ──────────────────────────────────────────────
-
 export function nextQuestion() {
   const question = getActiveQuestion();
   if (question.steps) {
@@ -330,8 +321,6 @@ export function resetGame() {
   navigateToScreen('screen-path');
   persistProgress();
 }
-
-// ── Odtwarzanie widoku i obsługa konta gracza ──────────────
 
 function restoreViewFromState() {
   refreshScore();

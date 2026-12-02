@@ -1,5 +1,3 @@
-// Ścieżka dla personelu IT: Shadow IT, dostępy, CI/CD, reakcja na incydenty.
-
 const IT_LEVEL_02 = {
   id: 2,
   label: 'POZIOM 02 : ACCESS SHADOWING',
