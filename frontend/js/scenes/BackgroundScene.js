@@ -2,7 +2,10 @@
 // Phaser jest ładowany globalnie z CDN w index.html.
 
 export class BackgroundScene extends Phaser.Scene {
-  constructor() { super({ key: 'BackgroundScene' }); }
+  constructor(onReady) {
+    super({ key: 'BackgroundScene' });
+    this.onReady = onReady;
+  }
 
   create() {
     this.drawBg();
@@ -16,6 +19,7 @@ export class BackgroundScene extends Phaser.Scene {
       this.drawBg();
       this.drawDungeon();
     });
+    this.onReady?.(this);
   }
 
   createDungeonPlaceholder() {

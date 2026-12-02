@@ -1,21 +1,74 @@
-// Przebieg rozgrywki: wybór ścieżki i modułu, pytania, punkty, przejścia między poziomami.
+// Przebieg rozgrywki: wybór ścieżki i modułu, pytania, punkty, przejścia oraz zapis/odczyt postępu.
 import { PTS_PER_DECISION, countDecisions } from './data/index.js';
 import {
-  state, getActiveTrack, getActiveLevel, getActiveQuestion, getActiveDecision, getMaxScore
+  state,
+  getActiveTrack,
+  getActiveLevel,
+  getActiveQuestion,
+  getActiveDecision,
+  getMaxScore,
+  createSnapshot,
+  applySnapshot
 } from './state.js';
+import {
+  loadLocalProgress,
+  saveLocalProgress,
+  clearLocalProgress,
+  fetchRemoteProgress,
+  saveRemoteProgress
+} from './api.js';
 import { background } from './background.js';
 import {
-  $, show, hide, toggle, showScreen, updateScore, triggerFlash, resetProgressBar, fillProgressBar
+  $,
+  show,
+  hide,
+  toggle,
+  showScreen,
+  updateScore,
+  triggerFlash,
+  resetProgressBar,
+  fillProgressBar,
+  updateUserHeader,
+  openLoginModal,
+  closeLoginModal,
+  showToast
 } from './ui.js';
 
 function refreshScore() {
   updateScore(state.score, getMaxScore());
 }
 
+function navigateToScreen(screenId, persistedId = screenId) {
+  state.screen = persistedId;
+  showScreen(screenId);
+}
+
+async function persistProgress({ silent = true } = {}) {
+  const snapshot = createSnapshot();
+  saveLocalProgress(snapshot);
+
+  if (state.username) {
+    const savedRemotely = await saveRemoteProgress(snapshot);
+    if (!silent) {
+      showToast(savedRemotely ? 'Zapisano postęp w bazie danych.' : 'Zapisano postęp lokalnie (tryb offline).');
+    }
+  } else if (!silent) {
+    showToast('Zapisano postęp lokalnie.');
+  }
+}
+
 function resetScore() {
   state.score = 0;
   refreshScore();
   background.updateProgress(0, getMaxScore());
+}
+
+function applyLevelHeader(lvl) {
+  const icon = $('level-icon');
+  $('level-label').textContent = lvl.label;
+  $('footer-level').textContent = `SHADOW ACCESS \u00b7 ${lvl.footerName} \u00b7 Seargin`;
+  icon.className = lvl.iconClass;
+  icon.innerHTML = lvl.iconHTML;
 }
 
 // ── Wybór ścieżki i modułu ─────────────────────────────────
@@ -29,7 +82,8 @@ export function chooseTrack(track) {
 
   renderModuleSelection();
   show('btn-path-home');
-  showScreen('screen-modules');
+  navigateToScreen('screen-modules');
+  persistProgress();
 }
 
 function renderModuleSelection() {
@@ -62,36 +116,31 @@ function startModule(levelIndex) {
   state.step = 0;
   resetScore();
 
-  showScreen('screen-scenario');
   loadLevel(levelIndex);
+  persistProgress();
 }
 
 export function returnToPathSelection() {
   hide('btn-path-home');
-  showScreen('screen-path');
+  navigateToScreen('screen-path');
+  persistProgress();
 }
 
 // ── Poziomy i pytania ──────────────────────────────────────
 
-// Ładuje metadane poziomu (ikona, nagłówek, stopka) i pierwsze pytanie.
 function loadLevel(levelIndex) {
   const { levels } = getActiveTrack();
   state.level = Math.min(levelIndex, levels.length - 1);
-  const lvl = getActiveLevel();
-  const icon = $('level-icon');
-
-  $('level-label').textContent = lvl.label;
-  $('footer-level').textContent = `SHADOW ACCESS \u00b7 ${lvl.footerName} \u00b7 Seargin`;
-  icon.className = lvl.iconClass;
-  icon.innerHTML = lvl.iconHTML;
+  applyLevelHeader(getActiveLevel());
 
   background.updateProgress(state.score, getMaxScore());
   refreshScore();
 
-  hide('good-final-section', 'good-next-section', 'multi-step-summary-section', 'screen-good', 'screen-bad');
+  hide('good-final-section', 'good-next-section', 'multi-step-summary-section');
   resetProgressBar();
-  show('screen-scenario');
+  show('btn-path-home');
   loadQuestion(0);
+  navigateToScreen('screen-scenario');
 }
 
 function loadQuestion(questionIndex) {
@@ -145,32 +194,22 @@ export function answer(choice) {
   }
 }
 
-// Zła decyzja wyświetla wyjaśnienie i pozwala ponowić wybór bez utraty punktów.
 function handleBadChoice() {
   const decision = getActiveDecision();
   $('bad-event-desc').innerHTML = decision.badEventDesc;
   $('knowledge-title').innerHTML = decision.knowledgeTitle;
   $('knowledge-text').innerHTML = decision.knowledgeText;
 
-  hide('screen-scenario');
-  show('screen-bad');
-
+  navigateToScreen('screen-bad');
   triggerFlash('red');
   background.flashRed();
 }
 
-// Dobra decyzja: +10 pkt.
-function handleGoodChoice() {
-  state.score = Math.min(getMaxScore(), state.score + PTS_PER_DECISION);
-  refreshScore();
-  background.updateProgress(state.score, getMaxScore());
-
+function renderGoodScreenContent() {
   const lvl = getActiveLevel();
   const question = getActiveQuestion();
   const isLastQuestion = state.question === lvl.questions.length - 1;
 
-  hide('screen-scenario');
-  show('screen-good');
   $('good-desc').innerHTML = getActiveDecision().goodDesc;
 
   if (question.steps) {
@@ -189,9 +228,29 @@ function handleGoodChoice() {
       `+${PTS_PER_DECISION} pkt  ·  Pytanie ${state.question + 1} z ${lvl.questions.length} zaliczone`;
     $('good-next-button').textContent = 'Następne pytanie →';
   }
+}
+
+function renderMultiStepSummary() {
+  const { summary } = getActiveQuestion();
+  hide('good-next-section', 'good-final-section');
+  $('good-desc').innerHTML = getActiveDecision().goodDesc;
+  $('multi-step-summary-intro').textContent = summary.intro;
+  $('multi-step-summary-list').innerHTML = summary.points.map(point => `<li>${point}</li>`).join('');
+  $('multi-step-summary-takeaway').textContent = summary.takeaway;
+  show('multi-step-summary-section');
+}
+
+function handleGoodChoice() {
+  state.score = Math.min(getMaxScore(), state.score + PTS_PER_DECISION);
+  refreshScore();
+  background.updateProgress(state.score, getMaxScore());
+
+  renderGoodScreenContent();
+  navigateToScreen('screen-good');
 
   triggerFlash('green');
   background.flashGreen();
+  persistProgress();
 }
 
 function showLevelCompletion() {
@@ -217,47 +276,46 @@ export function nextQuestion() {
   if (question.steps) {
     if (state.step < question.steps.length - 1) {
       state.step++;
-      hide('screen-good');
-      show('screen-scenario');
       renderQuestion();
+      navigateToScreen('screen-scenario');
+      persistProgress();
       return;
     }
 
-    const { summary } = question;
-    hide('good-next-section');
-    $('multi-step-summary-intro').textContent = summary.intro;
-    $('multi-step-summary-list').innerHTML = summary.points.map(point => `<li>${point}</li>`).join('');
-    $('multi-step-summary-takeaway').textContent = summary.takeaway;
-    show('multi-step-summary-section');
+    renderMultiStepSummary();
+    navigateToScreen('screen-good', 'screen-good-summary');
+    persistProgress();
     return;
   }
 
-  hide('screen-good');
-  show('screen-scenario');
   loadQuestion(state.question + 1);
+  navigateToScreen('screen-scenario');
+  persistProgress();
 }
 
 export function continueAfterMultiStepScenario() {
   const isLastQuestion = state.question === getActiveLevel().questions.length - 1;
   if (isLastQuestion) {
     showLevelCompletion();
+    navigateToScreen('screen-good', 'screen-good-final');
+    persistProgress();
     return;
   }
 
-  hide('screen-good', 'multi-step-summary-section');
-  show('screen-scenario');
+  hide('multi-step-summary-section');
   loadQuestion(state.question + 1);
+  navigateToScreen('screen-scenario');
+  persistProgress();
 }
 
 export function goToNextLevel() {
   state.question = 0;
   loadLevel(state.level + 1);
+  persistProgress();
 }
 
-// Ponawia to samo pytanie (nie zmienia wyniku).
 export function retryQuestion() {
-  hide('screen-bad');
-  show('screen-scenario');
+  navigateToScreen('screen-scenario');
 }
 
 export function resetGame() {
@@ -269,10 +327,159 @@ export function resetGame() {
   refreshScore();
   background.updateProgress(0, getMaxScore());
   hide('btn-path-home');
-  showScreen('screen-path');
+  navigateToScreen('screen-path');
+  persistProgress();
 }
 
-export function init() {
+// ── Odtwarzanie widoku i obsługa konta gracza ──────────────
+
+function restoreViewFromState() {
   refreshScore();
-  showScreen('screen-path');
+  background.updateProgress(state.score, getMaxScore());
+
+  if (state.screen === 'screen-modules') {
+    renderModuleSelection();
+    show('btn-path-home');
+    navigateToScreen('screen-modules');
+    return;
+  }
+
+  if (
+    state.screen === 'screen-scenario' ||
+    state.screen === 'screen-bad' ||
+    state.screen === 'screen-good' ||
+    state.screen === 'screen-good-summary' ||
+    state.screen === 'screen-good-final'
+  ) {
+    applyLevelHeader(getActiveLevel());
+    show('btn-path-home');
+    resetProgressBar();
+    renderQuestion();
+
+    if (state.screen === 'screen-good-summary' && getActiveQuestion().steps) {
+      renderMultiStepSummary();
+      navigateToScreen('screen-good', 'screen-good-summary');
+      return;
+    }
+    if (state.screen === 'screen-good-final') {
+      $('good-desc').innerHTML = getActiveDecision().goodDesc;
+      showLevelCompletion();
+      navigateToScreen('screen-good', 'screen-good-final');
+      return;
+    }
+    if (state.screen === 'screen-good') {
+      renderGoodScreenContent();
+      navigateToScreen('screen-good');
+      return;
+    }
+
+    navigateToScreen('screen-scenario');
+    return;
+  }
+
+  hide('btn-path-home');
+  navigateToScreen('screen-path');
+}
+
+export function showLogin() {
+  openLoginModal(state.username || '');
+}
+
+export async function loginWithName(rawName) {
+  const username = rawName.trim();
+  if (!username) {
+    showToast('Podaj imię lub wybierz grę jako gość.');
+    return;
+  }
+
+  state.username = username;
+  state.guest = false;
+  updateUserHeader(username);
+  closeLoginModal();
+
+  const remote = await fetchRemoteProgress(username);
+  if (remote) {
+    applySnapshot(remote);
+    restoreViewFromState();
+    saveLocalProgress(createSnapshot());
+    showToast(`Wczytano postęp gracza ${username}.`);
+  } else {
+    await persistProgress({ silent: true });
+    showToast(`Zalogowano jako ${username}.`);
+  }
+}
+
+export function playAsGuest() {
+  state.guest = true;
+  closeLoginModal();
+  saveLocalProgress(createSnapshot());
+}
+
+export async function loadProgressManual() {
+  if (!state.username) {
+    openLoginModal();
+    return;
+  }
+  const remote = await fetchRemoteProgress(state.username);
+  if (remote) {
+    applySnapshot(remote);
+    restoreViewFromState();
+    saveLocalProgress(createSnapshot());
+    showToast('Wczytano postęp z bazy danych.');
+    return;
+  }
+
+  const local = loadLocalProgress();
+  if (local) {
+    applySnapshot(local);
+    restoreViewFromState();
+    showToast('Wczytano postęp lokalny.');
+  } else {
+    showToast('Brak zapisanego postępu.');
+  }
+}
+
+export async function saveProgressManual() {
+  if (!state.username) {
+    openLoginModal();
+    return;
+  }
+  await persistProgress({ silent: false });
+}
+
+export function logout() {
+  clearLocalProgress();
+  state.username = null;
+  state.guest = false;
+  updateUserHeader(null);
+  resetGame();
+  clearLocalProgress();
+  openLoginModal();
+}
+
+export async function init() {
+  const local = loadLocalProgress();
+
+  if (local?.username) {
+    state.username = local.username;
+    updateUserHeader(state.username);
+    const remote = await fetchRemoteProgress(state.username);
+    applySnapshot(remote || local);
+    restoreViewFromState();
+    saveLocalProgress(createSnapshot());
+    return;
+  }
+
+  if (local?.guest) {
+    state.guest = true;
+    updateUserHeader(null);
+    applySnapshot(local);
+    restoreViewFromState();
+    return;
+  }
+
+  updateUserHeader(null);
+  refreshScore();
+  navigateToScreen('screen-path');
+  openLoginModal();
 }

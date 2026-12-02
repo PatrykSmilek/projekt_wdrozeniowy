@@ -1,6 +1,7 @@
-// Punkt wejścia: podpina przyciski (atrybut data-action) i uruchamia grę.
+// Punkt wejścia: podpina przyciski (atrybut data-action), formularz logowania i uruchamia grę.
 import * as game from './game.js';
 import { initBackground } from './background.js';
+import { $ } from './ui.js';
 
 const actions = {
   'choose-track': el => game.chooseTrack(el.dataset.track),
@@ -11,12 +12,22 @@ const actions = {
   'next': () => game.nextQuestion(),
   'continue-case': () => game.continueAfterMultiStepScenario(),
   'next-level': () => game.goToNextLevel(),
-  'reset': () => game.resetGame()
+  'reset': () => game.resetGame(),
+  'open-login': () => game.showLogin(),
+  'play-guest': () => game.playAsGuest(),
+  'load-progress': () => game.loadProgressManual(),
+  'save-progress': () => game.saveProgressManual(),
+  'logout': () => game.logout()
 };
 
 document.addEventListener('click', event => {
   const el = event.target.closest('[data-action]');
   if (el) actions[el.dataset.action]?.(el);
+});
+
+$('login-form')?.addEventListener('submit', event => {
+  event.preventDefault();
+  game.loginWithName($('login-name').value);
 });
 
 initBackground();

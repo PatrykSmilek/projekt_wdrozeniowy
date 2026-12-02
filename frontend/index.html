@@ -26,12 +26,13 @@
         <span id="brand">&gt;&gt;&nbsp; SHADOW ACCESS</span>
         <!-- Dynamicznie aktualizowany przez loadLevel() -->
         <span id="level-label">POZIOM 01 : BRAMA</span>
-        <div id="user-area" style="display:flex;gap:12px;align-items:center;">
-          <button id="btn-path-home" class="btn-retry hidden" data-action="path-home" style="padding:8px 12px;font-size:13px;">Wybierz ścieżkę</button>
-          <span id="user-info" style="font-size:13px;color:var(--txt-mid);">Niezalogowany</span>
-          <button id="btn-continue" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;">Kontynuuj</button>
-          <button id="btn-save" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;">Zapisz postęp</button>
-          <button id="btn-logout" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--txt-mid);">Wyloguj</button>
+        <div id="user-area" class="user-area">
+          <button id="btn-path-home" class="btn-retry btn-header hidden" data-action="path-home">Wybierz ścieżkę</button>
+          <span id="user-info" class="user-info">Gość</span>
+          <button id="btn-login" class="btn-retry btn-header" data-action="open-login">Zaloguj</button>
+          <button id="btn-continue" class="btn-retry btn-header hidden" data-action="load-progress">Wczytaj</button>
+          <button id="btn-save" class="btn-retry btn-header hidden" data-action="save-progress">Zapisz postęp</button>
+          <button id="btn-logout" class="btn-retry btn-header btn-header-ghost hidden" data-action="logout">Wyloguj</button>
         </div>
       </header>
 
@@ -154,6 +155,22 @@
         <span id="footer-level">SHADOW ACCESS &middot; Poziom 01: Brama &middot; Seargin</span>
       </footer>
 
+    </div>
+
+    <div id="login-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+      <div class="modal-card">
+        <div id="login-modal-title" class="modal-title">Witaj w Shadow Access</div>
+        <p class="modal-desc">
+          Podaj swoje imię lub nick, aby zapisywać postęp w bazie danych i kontynuować grę między sesjami.
+        </p>
+        <form id="login-form" class="login-form">
+          <input id="login-name" class="login-input" type="text" maxlength="40" autocomplete="username" placeholder="Twoje imię / nick" />
+          <div class="modal-actions">
+            <button type="button" id="login-guest" class="btn-retry btn-header-ghost" data-action="play-guest">Graj jako gość</button>
+            <button type="submit" id="login-start" class="btn-next-level">Zaloguj i graj</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
   <script type="module" src="js/main.js"></script>

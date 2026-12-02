@@ -1,0 +1,63 @@
+// Komunikacja z REST API (/api/progress) oraz lokalny zapis awaryjny w localStorage.
+const STORAGE_KEY = 'shadow_access_state_v1';
+const API_BASE = '/api';
+
+export function loadLocalProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    console.warn('Nie udało się odczytać stanu z localStorage:', err);
+    return null;
+  }
+}
+
+export function saveLocalProgress(snapshot) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+  } catch (err) {
+    console.warn('Nie udało się zapisać stanu w localStorage:', err);
+  }
+}
+
+export function clearLocalProgress() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (err) {
+    console.warn('Nie udało się wyczyścić localStorage:', err);
+  }
+}
+
+export async function fetchRemoteProgress(username) {
+  try {
+    const response = await fetch(`${API_BASE}/progress/${encodeURIComponent(username)}`);
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (err) {
+    console.warn('Nie udało się pobrać postępu z API:', err);
+    return null;
+  }
+}
+
+export async function saveRemoteProgress(snapshot) {
+  if (!snapshot.username) return false;
+  try {
+    const response = await fetch(`${API_BASE}/progress`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: snapshot.username,
+        security_score: snapshot.score,
+        currentScreen: snapshot.screen,
+        track: snapshot.track,
+        currentLevel: snapshot.level,
+        currentQuestion: snapshot.question,
+        currentStep: snapshot.step
+      })
+    });
+    return response.ok;
+  } catch (err) {
+    console.warn('Nie udało się zapisać postępu w API:', err);
+    return false;
+  }
+}
