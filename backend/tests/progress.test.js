@@ -8,7 +8,7 @@ jest.mock('pg', () => {
   };
 });
 
-const app = require('../server');
+const app = require('../src/app');
 
 describe('Shadow Access API', () => {
   beforeEach(() => {
@@ -53,30 +53,58 @@ describe('Shadow Access API', () => {
   });
 
   it('returns user progress from GET /api/progress/:username', async () => {
-    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ username: 'adam', security_score: 50, current_screen: 'screen-good', track: 'it', updated_at: '2026-06-26T00:00:00Z' }] });
+    const row = {
+      username: 'adam',
+      security_score: 50,
+      current_screen: 'screen-good',
+      track: 'it',
+      current_level: 1,
+      current_question: 2,
+      current_step: 0,
+      updated_at: '2026-06-26T00:00:00Z'
+    };
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [row] });
 
     const response = await request(app).get('/api/progress/adam');
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ username: 'adam', security_score: 50, current_screen: 'screen-good', track: 'it', updated_at: '2026-06-26T00:00:00Z' });
+    expect(response.body).toEqual(row);
     expect(mockQuery).toHaveBeenCalledWith(
-      'SELECT username, security_score, current_screen, track, updated_at FROM user_progress WHERE username = $1',
+      expect.stringContaining('FROM user_progress WHERE username = $1'),
       ['adam']
     );
   });
 
   it('creates or updates progress via POST /api/progress', async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [{ username: 'adam', security_score: 100, current_screen: 'screen-good', track: 'it', updated_at: '2026-06-26T00:00:00Z' }] });
+    const row = {
+      username: 'adam',
+      security_score: 100,
+      current_screen: 'screen-scenario',
+      track: 'it',
+      current_level: 2,
+      current_question: 3,
+      current_step: 1,
+      updated_at: '2026-06-26T00:00:00Z'
+    };
+    mockQuery.mockResolvedValueOnce({ rows: [row] });
 
     const response = await request(app)
       .post('/api/progress')
-      .send({ username: 'adam', security_score: 100, currentScreen: 'screen-good', track: 'it' })
+      .send({
+        username: 'adam',
+        security_score: 100,
+        currentScreen: 'screen-scenario',
+        track: 'it',
+        currentLevel: 2,
+        currentQuestion: 3,
+        currentStep: 1
+      })
       .set('Content-Type', 'application/json');
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ username: 'adam', security_score: 100, current_screen: 'screen-good', track: 'it', updated_at: '2026-06-26T00:00:00Z' });
+    expect(response.body).toEqual(row);
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO user_progress'),
-      ['adam', 100, 'screen-good', 'it']
+      ['adam', 100, 'screen-scenario', 'it', 2, 3, 1]
     );
   });
 });

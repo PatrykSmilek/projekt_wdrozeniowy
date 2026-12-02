@@ -6,13 +6,11 @@
   <title>Shadow Access – Strażnik Infrastruktury</title>
   <meta name="description" content="Interaktywna gra edukacyjna o cyberbezpieczeństwie fizycznym i cyfrowym." />
 
-  <!-- Inter – natywny rendering czcionki, brak blur canvas -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Phaser 3 – tylko tło, inicjalizowany raz na całą sesję -->
   <script src="https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.js"></script>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
 
@@ -24,14 +22,14 @@
 
       <header id="header">
         <span id="brand">&gt;&gt;&nbsp; SHADOW ACCESS</span>
-        <!-- Dynamicznie aktualizowany przez loadLevel() -->
         <span id="level-label">POZIOM 01 : BRAMA</span>
-        <div id="user-area" style="display:flex;gap:12px;align-items:center;">
-          <button id="btn-path-home" class="btn-retry hidden" onclick="returnToPathSelection()" style="padding:8px 12px;font-size:13px;">Wybierz ścieżkę</button>
-          <span id="user-info" style="font-size:13px;color:var(--txt-mid);">Niezalogowany</span>
-          <button id="btn-continue" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;">Kontynuuj</button>
-          <button id="btn-save" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;">Zapisz postęp</button>
-          <button id="btn-logout" class="btn-retry hidden" style="padding:8px 12px;font-size:13px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--txt-mid);">Wyloguj</button>
+        <div id="user-area" class="user-area">
+          <button id="btn-path-home" class="btn-retry btn-header hidden" data-action="path-home">Wybierz ścieżkę</button>
+          <span id="user-info" class="user-info">Gość</span>
+          <button id="btn-login" class="btn-retry btn-header" data-action="open-login">Zaloguj</button>
+          <button id="btn-continue" class="btn-retry btn-header hidden" data-action="load-progress">Wczytaj</button>
+          <button id="btn-save" class="btn-retry btn-header hidden" data-action="save-progress">Zapisz postęp</button>
+          <button id="btn-logout" class="btn-retry btn-header btn-header-ghost hidden" data-action="logout">Wyloguj</button>
         </div>
       </header>
 
@@ -41,7 +39,6 @@
       </div>
 
       <main id="content">
-        <!-- SCREEN PATH: WYBÓR ŚCIEŻKI -->
         <div id="screen-path" class="panel hidden">
           <div class="door-icon">
             <div class="door-shape"></div>
@@ -51,8 +48,8 @@
             Wybierz swoją rolę i sprawdź najważniejsze zagrożenia dla personelu spoza IT lub zespołu programistów i DevOps.
           </p>
           <div class="btn-row">
-            <button class="btn-choice" onclick="chooseTrack('nonIT')">Personel spoza IT</button>
-            <button class="btn-choice" onclick="chooseTrack('it')">Personel IT</button>
+            <button class="btn-choice" data-action="choose-track" data-track="nonIT">Personel spoza IT</button>
+            <button class="btn-choice" data-action="choose-track" data-track="it">Personel IT</button>
           </div>
         </div>
 
@@ -63,31 +60,29 @@
           <div class="situation-tag">Wybierz moduł</div>
           <p id="module-track-description" class="scenario-text"></p>
           <div id="module-list" class="module-list" aria-label="Moduły wybranej ścieżki"></div>
-          <button class="btn-retry" onclick="returnToPathSelection()">
+          <button class="btn-retry" data-action="path-home">
             &larr; &nbsp;Wróć do wyboru ścieżek
           </button>
         </div>
 
-        <!-- SCREEN 1: SCENARIUSZ -->
         <div id="screen-scenario" class="panel">
           <div id="level-icon" class="door-icon"><div class="door-shape"></div></div>
           <span class="question-counter" id="question-counter">Pytanie 1 / 5</span>
           <div class="situation-tag">&#9888; &nbsp;SYTUACJA BEZPIECZEŃSTWA</div>
           <p class="scenario-text" id="scenario-text"></p>
           <div id="scenario-clue-section" class="scenario-clue-section hidden">
-            <button id="scenario-clue-toggle" class="btn-retry scenario-clue-toggle" type="button" aria-expanded="false">
+            <button id="scenario-clue-toggle" class="btn-retry scenario-clue-toggle" type="button" data-action="toggle-clue" aria-expanded="false">
               Pokaż wskazówkę
             </button>
             <p id="scenario-clue" class="scenario-clue hidden"></p>
           </div>
           <div class="btn-row">
-            <button id="btn-a" class="btn-choice"></button>
-            <button id="btn-b" class="btn-choice"></button>
+            <button id="btn-a" class="btn-choice" data-action="answer" data-choice="A"></button>
+            <button id="btn-b" class="btn-choice" data-action="answer" data-choice="B"></button>
           </div>
           <p class="hint">Kliknij opcję, aby podjąć decyzję</p>
         </div>
 
-        <!-- SCREEN 2: ZŁA DECYZJA -->
         <div id="screen-bad" class="panel hidden">
           <div class="alert-icon">
             <div class="alert-triangle"></div>
@@ -99,12 +94,11 @@
             <div class="k-title" id="knowledge-title"></div>
             <p id="knowledge-text"></p>
           </div>
-          <button class="btn-retry" onclick="retryQuestion()">
+          <button class="btn-retry" data-action="retry">
             &#8635; &nbsp;Spróbuj ponownie
           </button>
         </div>
 
-        <!-- SCREEN 3: DOBRA DECYZJA -->
         <div id="screen-good" class="panel hidden">
           <div class="check-icon">&#10003;</div>
           <div class="good-header">DOSKONAŁA DECYZJA!</div>
@@ -112,7 +106,7 @@
 
           <div id="good-next-section" class="hidden">
             <p class="score-summary" id="good-progress-text"></p>
-            <button id="good-next-button" class="btn-retry" onclick="nextQuestion()">
+            <button id="good-next-button" class="btn-retry" data-action="next">
               Następne pytanie &rarr;
             </button>
           </div>
@@ -123,7 +117,7 @@
             <p id="multi-step-summary-intro" class="event-desc"></p>
             <ol id="multi-step-summary-list" class="multi-step-summary-list"></ol>
             <p id="multi-step-summary-takeaway" class="multi-step-summary-takeaway"></p>
-            <button class="btn-retry" onclick="continueAfterMultiStepScenario()">
+            <button class="btn-retry" data-action="continue-case">
               Kontynuuj poziom &rarr;
             </button>
           </div>
@@ -136,10 +130,10 @@
               <div class="progress-fill" id="progress-fill"></div>
             </div>
             <div class="btn-row" style="margin-top:20px; flex-wrap:wrap; gap:12px;">
-              <button class="btn-retry" onclick="resetGame()">
+              <button class="btn-retry" data-action="reset">
                 &#8635; &nbsp;Zagraj od początku
               </button>
-              <button id="btn-next-level" class="btn-next-level" onclick="goToNextLevel()">
+              <button id="btn-next-level" class="btn-next-level" data-action="next-level">
                 Następny poziom &nbsp;&rarr;
               </button>
               <button id="btn-game-complete" class="btn-next-level hidden" disabled style="opacity:0.5; cursor:default;">
@@ -155,16 +149,23 @@
       </footer>
 
     </div>
-  </div>
 
-  <script>
-    function showScreen(id) {
-      const panels = document.querySelectorAll('.panel');
-      panels.forEach(panel => panel.classList.add('hidden'));
-      const el = document.getElementById(id);
-      if (el) el.classList.remove('hidden');
-    }
-  </script>
-  <script src="js/game.js"></script>
+    <div id="login-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+      <div class="modal-card">
+        <div id="login-modal-title" class="modal-title">Witaj w Shadow Access</div>
+        <p class="modal-desc">
+          Podaj swoje imię lub nick, aby zapisywać postęp w bazie danych i kontynuować grę między sesjami.
+        </p>
+        <form id="login-form" class="login-form">
+          <input id="login-name" class="login-input" type="text" maxlength="40" autocomplete="username" placeholder="Twoje imię / nick" />
+          <div class="modal-actions">
+            <button type="button" id="login-guest" class="btn-retry btn-header-ghost" data-action="play-guest">Graj jako gość</button>
+            <button type="submit" id="login-start" class="btn-next-level">Zaloguj i graj</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -12,6 +12,11 @@ services:
       - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     ports:
       - '5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U shadow -d shadow_access']
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
   app:
     build:
@@ -20,7 +25,8 @@ services:
     container_name: shadow-access-api
     restart: unless-stopped
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     ports:
       - '3000:3000'
     environment:
