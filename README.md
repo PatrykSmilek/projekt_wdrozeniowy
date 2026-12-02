@@ -1,95 +1,113 @@
 # Shadow Access – Strażnik Infrastruktury
 
-Interaktywna gra edukacyjna o cyberbezpieczeństwie fizycznym i cyfrowym ze ścieżkami dla personelu spoza IT oraz zespołów IT/DevOps, animowanym paskiem postępu w `Phaser 3` oraz zapisem postępu w bazie `PostgreSQL`.
+Interaktywna gra edukacyjna o cyberbezpieczeństwie fizycznym i cyfrowym ze ścieżkami dla personelu spoza IT oraz zespołów IT/DevOps, animowanym paskiem postępu w `Phaser 3` oraz bazą `PostgreSQL` z analityką wyników i skuteczności za pierwszym razem.
 
 ## Uruchamianie (Docker Compose)
 
-1. Z katalogu głównego projektu uruchom kontenery:
+1. *(Opcjonalnie)* skopiuj `.env.example` do `.env` i dostosuj dane dostępowe bazy lub porty:
+
+```bash
+cp .env.example .env
+```
+
+2. Z katalogu głównego projektu uruchom kontenery:
 
 ```bash
 docker compose up --build -d
 ```
 
-2. Otwórz grę w przeglądarce:
+3. Dostępne usługi:
 
-- Gra: `http://localhost:3000`
-- Healthcheck API: `http://localhost:3000/api/health`
-- Asset manifest lochu: `http://localhost:3000/api/game-assets`
-- Postęp użytkownika: `http://localhost:3000/api/progress/:username` (`GET`) oraz `http://localhost:3000/api/progress` (`POST`)
-- Lista graczy: `http://localhost:3000/api/users`
+- **Gra:** `http://localhost:3000`
+- **Adminer (przeglądarkowy podgląd bazy PostgreSQL):** `http://localhost:8080`
+- **PostgreSQL (lokalnie dla DBeaver / `psql`):** `127.0.0.1:5432`
+- **Healthcheck API:** `http://localhost:3000/api/health`
+- **Podsumowanie graczy (JSON):** `http://localhost:3000/api/users`
+- **Statystyki trudności pytań (JSON):** `http://localhost:3000/api/question-stats`
 
-3. Zatrzymanie kontenerów:
+4. Zatrzymanie kontenerów:
 
 ```bash
 docker compose down
+```
+
+## Dostęp techniczny do wyników graczy i statystyk
+
+Baza danych przechowuje postęp osobno dla każdej ścieżki (`user_progress`, klucz `username + track`) oraz pełny dziennik wszystkich klikniętych odpowiedzi (`answer_attempts`), na podstawie których widoki SQL wyliczają **skuteczność za pierwszym razem** i **liczbę błędnych prób**.
+
+### 1. Przez przeglądarkę (Adminer – `http://localhost:8080`)
+- **System:** `PostgreSQL`
+- **Serwer:** `db`
+- **Użytkownik / Hasło / Baza danych:** zgodnie z `.env` (domyślnie `shadow` / `shadowpass` / `shadow_access`)
+
+Po zalogowaniu wybierz w menu po lewej jeden z gotowych widoków (z możliwością eksportu do CSV):
+- **`v_player_summary`** — lista graczy ze ścieżką (`nonIT` / `it`), bieżącym i najlepszym wynikiem (`security_score`, `best_score`, `max_score`), flagą ukończenia (`completed`), liczbą podjętych decyzji (`decisions_attempted`), liczbą i procentem trafień za 1. razem (`first_try_correct`, `first_try_accuracy_pct`) oraz sumą błędów (`wrong_attempts`).
+- **`v_question_stats`** — zestawienie wszystkich pytań/kroków z liczbą graczy, skutecznością za 1. razem (`first_try_accuracy_pct`) i łączną liczbą pomyłek (wskazuje najtrudniejsze zagadnienia).
+
+### 2. Przez terminal (`psql` wewnątrz kontenera)
+
+```bash
+docker exec shadow_access_db psql -U shadow -d shadow_access -c "SELECT username, track, best_score, max_score, completed, first_try_accuracy_pct, wrong_attempts FROM v_player_summary;"
+
+docker exec shadow_access_db psql -U shadow -d shadow_access -c "SELECT * FROM v_question_stats;"
 ```
 
 ## Przykładowe zapytania API
 
 ```bash
 curl http://localhost:3000/api/health
-
-curl -X POST http://localhost:3000/api/progress \
-  -H "Content-Type: application/json" \
-  -d '{"username":"adam","security_score":50,"currentScreen":"screen-scenario","track":"it","currentLevel":1,"currentQuestion":2,"currentStep":0}'
-
-curl http://localhost:3000/api/progress/adam
+curl http://localhost:3000/api/users
+curl http://localhost:3000/api/question-stats
+curl "http://localhost:3000/api/progress/adam?track=it"
 ```
 
 ## Technologie
 
 - **Frontend:** `HTML`, `CSS`, natywne moduły ES (`JavaScript`) bez bundlera oraz `Phaser 3` (tło, animacje postaci w lochu i efekty wizualne).
 - **Backend:** `Node.js` + `Express` obsługujący REST API oraz serwujący statyczny frontend.
-- **Baza danych:** `PostgreSQL 15` do trwałego przechowywania postępu użytkowników (`localStorage` pełni rolę lokalnego zapisu pomocniczego i trybu gościa).
-- **Konteneryzacja:** `Docker Compose` uruchamiający bazę danych (z `healthcheck`) oraz serwer aplikacji.
+- **Baza danych:** `PostgreSQL 15` z tabelami `user_progress`, `answer_attempts` i widokami analitycznymi `v_player_summary`, `v_question_stats`.
+- **Konteneryzacja:** `Docker Compose` (`db` + `app` + `adminer`).
 
 ## Struktura projektu
 
 ```text
 projekt_wdrozeniowy/
 ├─ docker-compose.yml
+├─ .env.example
 ├─ README.md
-├─ frontend/                      # pliki statyczne serwowane do przeglądarki
+├─ frontend/
 │  ├─ index.html
 │  ├─ css/style.css
-│  ├─ assets/game/                # klatki animacji postaci oraz opcjonalne tło lochu
+│  ├─ assets/game/
 │  └─ js/
-│     ├─ main.js                  # punkt wejścia i bindowanie akcji UI
-│     ├─ game.js                  # przebieg rozgrywki, logowanie i synchronizacja stanu
-│     ├─ state.js                 # stan sesji i serializacja postępu
-│     ├─ ui.js                    # operacje na DOM, modal logowania i powiadomienia
-│     ├─ api.js                   # komunikacja z /api/progress i localStorage
-│     ├─ background.js            # inicjalizacja Phasera i most do sceny tła
+│     ├─ main.js
+│     ├─ game.js
+│     ├─ state.js
+│     ├─ ui.js
+│     ├─ api.js
+│     ├─ background.js
 │     ├─ scenes/BackgroundScene.js
-│     └─ data/                    # scenariusze i pytania rozdzielone od logiki
+│     └─ data/
 │        ├─ index.js
 │        ├─ levels-nonit.js
 │        └─ levels-it.js
 └─ backend/
    ├─ Dockerfile
    ├─ package.json
-   ├─ db/init.sql                 # schemat tabeli user_progress
+   ├─ db/init.sql
    ├─ src/
-   │  ├─ server.js                # migracja schematu i uruchomienie serwera HTTP
-   │  ├─ app.js                   # konfiguracja Express i statycznych zasobów
-   │  ├─ db.js                    # pula połączeń PostgreSQL i ensureSchema()
+   │  ├─ server.js
+   │  ├─ app.js
+   │  ├─ db.js
    │  └─ routes/
-   │     ├─ assets.js             # GET /api/game-assets
-   │     └─ progress.js           # GET/POST /api/progress, GET /api/users
+   │     ├─ assets.js
+   │     ├─ progress.js
+   │     └─ attempts.js
    └─ tests/
-      └─ progress.test.js         # testy API (Jest + Supertest)
+      └─ progress.test.js
 ```
 
-## Grafika lochu i postaci
-
-Dolny pasek lochu i postać są renderowane w scenie `BackgroundScene` (`Phaser 3`) i przesuwają się wraz ze zdobywanymi punktami:
-
-- Animacje postaci są wykrywane automatycznie przez `/api/game-assets` z folderów `frontend/assets/game/characters/player/Running/{east,west}/frame_*.png` oraz `Idle/{south,east}/frame_*.png` (opcjonalnie arkusz `walk.png` o klatkach `64 × 64 px`).
-- Opcjonalne tło lochu można umieścić pod ścieżką `frontend/assets/game/dungeon/background.png` (zalecane proporcje ok. `1920 × 112 px`); w razie braku pliku rysowane jest proceduralne tło zastępcze.
-
 ## Testy automatyczne
-
-Testy jednostkowe/integracyjne backendu (`Jest` + `Supertest`):
 
 ```bash
 cd backend
