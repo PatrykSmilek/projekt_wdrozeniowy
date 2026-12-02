@@ -8,7 +8,7 @@ jest.mock('pg', () => {
   };
 });
 
-const app = require('../server');
+const app = require('../src/app');
 
 describe('Shadow Access API', () => {
   beforeEach(() => {
