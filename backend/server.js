@@ -12,8 +12,8 @@ app.use(cors());
 app.use(express.json());
 
 const publicRoot = path.join(__dirname, '..', 'public');
-const projectRoot = path.join(__dirname, '..');
-const staticRoot = fs.existsSync(publicRoot) ? publicRoot : projectRoot;
+const frontendRoot = path.join(__dirname, '..', 'frontend');
+const staticRoot = fs.existsSync(publicRoot) ? publicRoot : frontendRoot;
 app.use(express.static(staticRoot));
 
 app.get('/', (req, res) => {
