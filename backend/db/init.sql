@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS user_progress (
   id SERIAL PRIMARY KEY,
   username TEXT NOT NULL,
   track TEXT NOT NULL DEFAULT 'nonIT',
+  run_number INTEGER NOT NULL DEFAULT 1,
   security_score INTEGER NOT NULL DEFAULT 0,
   best_score INTEGER NOT NULL DEFAULT 0,
   max_score INTEGER NOT NULL DEFAULT 260,
@@ -27,6 +28,7 @@ ALTER TABLE user_progress
 
 ALTER TABLE user_progress
   ADD COLUMN IF NOT EXISTS track TEXT NOT NULL DEFAULT 'nonIT',
+  ADD COLUMN IF NOT EXISTS run_number INTEGER NOT NULL DEFAULT 1,
   ADD COLUMN IF NOT EXISTS best_score INTEGER NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS max_score INTEGER NOT NULL DEFAULT 260,
   ADD COLUMN IF NOT EXISTS completed BOOLEAN NOT NULL DEFAULT FALSE,
@@ -43,6 +45,7 @@ CREATE TABLE IF NOT EXISTS answer_attempts (
   id SERIAL PRIMARY KEY,
   username TEXT NOT NULL,
   track TEXT NOT NULL,
+  run_number INTEGER NOT NULL DEFAULT 1,
   level_index INTEGER NOT NULL,
   question_index INTEGER NOT NULL,
   step_index INTEGER NOT NULL DEFAULT 0,
@@ -51,8 +54,14 @@ CREATE TABLE IF NOT EXISTS answer_attempts (
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE answer_attempts
+  ADD COLUMN IF NOT EXISTS run_number INTEGER NOT NULL DEFAULT 1;
+
 CREATE INDEX IF NOT EXISTS answer_attempts_user_track_idx
   ON answer_attempts (username, track, created_at);
+
+CREATE INDEX IF NOT EXISTS answer_attempts_user_track_run_idx
+  ON answer_attempts (username, track, run_number, created_at);
 
 INSERT INTO users (username, created_at, last_seen_at)
 SELECT username, MIN(started_at), MAX(updated_at)
@@ -88,37 +97,41 @@ END $$;
 DROP VIEW IF EXISTS v_player_summary;
 CREATE VIEW v_player_summary AS
 WITH first_tries AS (
-  SELECT DISTINCT ON (username, track, level_index, question_index, step_index)
+  SELECT DISTINCT ON (username, track, run_number, level_index, question_index, step_index)
     username,
     track,
+    run_number,
     level_index,
     question_index,
     step_index,
     is_correct AS first_try_correct
   FROM answer_attempts
-  ORDER BY username, track, level_index, question_index, step_index, created_at ASC, id ASC
+  ORDER BY username, track, run_number, level_index, question_index, step_index, created_at ASC, id ASC
 ),
 decision_totals AS (
   SELECT
     username,
     track,
+    run_number,
     COUNT(*)::INTEGER AS decisions_attempted,
     COUNT(*) FILTER (WHERE first_try_correct)::INTEGER AS first_try_correct_count
   FROM first_tries
-  GROUP BY username, track
+  GROUP BY username, track, run_number
 ),
 attempt_totals AS (
   SELECT
     username,
     track,
+    run_number,
     COUNT(*)::INTEGER AS total_attempts,
     COUNT(*) FILTER (WHERE NOT is_correct)::INTEGER AS wrong_attempts
   FROM answer_attempts
-  GROUP BY username, track
+  GROUP BY username, track, run_number
 )
 SELECT
   p.username,
   p.track,
+  p.run_number,
   p.security_score,
   p.best_score,
   p.max_score,
@@ -139,8 +152,10 @@ SELECT
   p.updated_at,
   p.completed_at
 FROM user_progress p
-LEFT JOIN decision_totals d ON d.username = p.username AND d.track = p.track
-LEFT JOIN attempt_totals a ON a.username = p.username AND a.track = p.track
+LEFT JOIN decision_totals d
+  ON d.username = p.username AND d.track = p.track AND d.run_number = p.run_number
+LEFT JOIN attempt_totals a
+  ON a.username = p.username AND a.track = p.track AND a.run_number = p.run_number
 ORDER BY p.updated_at DESC;
 
 DROP VIEW IF EXISTS v_question_stats;
