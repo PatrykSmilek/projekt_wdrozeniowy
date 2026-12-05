@@ -71,27 +71,67 @@ function applyLevelHeader(lvl) {
   icon.innerHTML = lvl.iconHTML;
 }
 
-export function chooseTrack(track) {
-  state.track = track === 'it' ? 'it' : 'nonIT';
+export async function chooseTrack(track) {
+  const normalizedTrack = track === 'it' ? 'it' : 'nonIT';
+  state.track = normalizedTrack;
   state.level = 0;
   state.question = 0;
   state.step = 0;
   state.completed = false;
   resetScore();
 
-  renderModuleSelection();
+  let resumableSnapshot = null;
+  if (state.username) {
+    const remote = await fetchRemoteProgress(state.username, normalizedTrack);
+    if (state.track !== normalizedTrack) return;
+    if (remote) {
+      applySnapshot(remote);
+      refreshScore();
+      background.updateProgress(state.score, getMaxScore());
+      const savedScreen = remote.screen || remote.current_screen;
+      if (savedScreen && savedScreen !== 'screen-path' && savedScreen !== 'screen-modules') {
+        resumableSnapshot = remote;
+      }
+    }
+  }
+
+  renderModuleSelection(resumableSnapshot);
   show('btn-path-home');
   navigateToScreen('screen-modules');
   saveLocalProgress(createSnapshot());
 }
 
-function renderModuleSelection() {
+function resumeTrackProgress(snapshot) {
+  applySnapshot(snapshot);
+  restoreViewFromState();
+  saveLocalProgress(createSnapshot());
+}
+
+function renderModuleSelection(resumableSnapshot = null) {
   const list = $('module-list');
   const track = getActiveTrack();
 
   $('module-track-description').textContent =
     `Ścieżka ${track.name} · wybierz moduł, od którego chcesz zacząć.`;
   list.replaceChildren();
+
+  if (resumableSnapshot) {
+    const savedLevel = getActiveLevel();
+    const resumeButton = document.createElement('button');
+    const resumeTitle = document.createElement('span');
+    const resumeDetails = document.createElement('span');
+
+    resumeButton.type = 'button';
+    resumeButton.className = 'module-choice module-choice-resume';
+    resumeTitle.className = 'module-choice-title';
+    resumeTitle.textContent = 'Kontynuuj zapisany postęp \u2192';
+    resumeDetails.className = 'module-choice-details';
+    resumeDetails.textContent =
+      `${savedLevel.label} · Scenariusz ${state.question + 1} / ${savedLevel.questions.length} · Wynik: ${state.score} / ${getMaxScore()} pkt`;
+    resumeButton.append(resumeTitle, resumeDetails);
+    resumeButton.addEventListener('click', () => resumeTrackProgress(resumableSnapshot));
+    list.appendChild(resumeButton);
+  }
 
   track.levels.forEach((level, index) => {
     const moduleButton = document.createElement('button');
@@ -405,7 +445,10 @@ export async function loginWithName(rawName) {
   updateUserHeader(username);
   closeLoginModal();
 
-  const remote = await fetchRemoteProgress(username);
+  const preferredTrack = state.screen !== 'screen-path' ? state.track : undefined;
+  const remote =
+    (preferredTrack && (await fetchRemoteProgress(username, preferredTrack))) ||
+    (await fetchRemoteProgress(username));
   if (remote) {
     applySnapshot(remote);
     restoreViewFromState();
@@ -428,7 +471,10 @@ export async function loadProgressManual() {
     openLoginModal();
     return;
   }
-  const remote = await fetchRemoteProgress(state.username);
+  const trackFilter = state.screen !== 'screen-path' ? state.track : undefined;
+  const remote =
+    (trackFilter && (await fetchRemoteProgress(state.username, trackFilter))) ||
+    (await fetchRemoteProgress(state.username));
   if (remote) {
     applySnapshot(remote);
     restoreViewFromState();
@@ -471,7 +517,10 @@ export async function init() {
   if (local?.username) {
     state.username = local.username;
     updateUserHeader(state.username);
-    const remote = await fetchRemoteProgress(state.username);
+    const localTrack = local.screen && local.screen !== 'screen-path' ? local.track : undefined;
+    const remote = localTrack
+      ? await fetchRemoteProgress(state.username, localTrack)
+      : await fetchRemoteProgress(state.username);
     applySnapshot(remote || local);
     restoreViewFromState();
     saveLocalProgress(createSnapshot());

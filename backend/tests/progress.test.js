@@ -46,6 +46,16 @@ describe('Shadow Access API', () => {
     };
     mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [row] });
 
+    const latestResponse = await request(app).get('/api/progress/adam');
+    expect(latestResponse.status).toBe(200);
+    expect(latestResponse.body).toEqual(row);
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining('WHERE username = $1 ORDER BY updated_at DESC LIMIT 1'),
+      ['adam']
+    );
+
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [row] });
+
     const response = await request(app).get('/api/progress/adam?track=it');
     expect(response.status).toBe(200);
     expect(response.body).toEqual(row);
