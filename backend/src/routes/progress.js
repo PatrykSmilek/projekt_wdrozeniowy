@@ -72,7 +72,7 @@ router.post('/api/progress', async (req, res) => {
   }
 
   const normalizedTrack = track === 'it' ? 'it' : 'nonIT';
-  const defaultMaxScore = normalizedTrack === 'it' ? 270 : 100;
+  const defaultMaxScore = normalizedTrack === 'it' ? 270 : 260;
   const resolvedMaxScore =
     Number.isInteger(maxScore) && maxScore > 0 ? maxScore : defaultMaxScore;
   const isCompleted = Boolean(completed);
@@ -112,6 +112,29 @@ router.post('/api/progress', async (req, res) => {
     return res.status(200).json(result.rows[0]);
   } catch (error) {
     console.error('POST /api/progress error', error);
+    return res.status(500).json({ error: 'Błąd serwera' });
+  }
+});
+
+router.get('/api/summary/:username', async (req, res) => {
+  const username = req.params.username?.trim();
+  if (!username) {
+    return res.status(400).json({ error: 'Brak nazwy użytkownika' });
+  }
+
+  const normalizedTrack = req.query.track === 'it' ? 'it' : 'nonIT';
+
+  try {
+    const result = await pool.query(
+      'SELECT * FROM v_player_summary WHERE username = $1 AND track = $2',
+      [username, normalizedTrack]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Podsumowanie nie znalezione' });
+    }
+    return res.json(result.rows[0]);
+  } catch (error) {
+    console.error('GET /api/summary error', error);
     return res.status(500).json({ error: 'Błąd serwera' });
   }
 });

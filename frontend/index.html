@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shadow Access – Strażnik Infrastruktury</title>
+  <title>Shadow Access - Strażnik Infrastruktury</title>
   <meta name="description" content="Interaktywna gra edukacyjna o cyberbezpieczeństwie fizycznym i cyfrowym." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,7 +22,7 @@
 
       <header id="header">
         <span id="brand">&gt;&gt;&nbsp; SHADOW ACCESS</span>
-        <span id="level-label">POZIOM 01 : BRAMA</span>
+        <span id="level-label">WYBÓR ŚCIEŻKI</span>
         <div id="user-area" class="user-area">
           <button id="btn-path-home" class="btn-retry btn-header hidden" data-action="path-home">Wybierz ścieżkę</button>
           <span id="user-info" class="user-info">Gość</span>
@@ -35,7 +35,7 @@
 
       <div id="score-widget" aria-live="polite">
         <span id="score-label">SECURITY SCORE</span>
-        <span id="score-value" style="color:var(--danger)">0 / 100</span>
+        <span id="score-value" style="color:var(--danger)">0 / 260</span>
       </div>
 
       <main id="content">
@@ -57,12 +57,20 @@
           <div class="door-icon">
             <div class="door-shape"></div>
           </div>
-          <div class="situation-tag">Wybierz moduł</div>
+          <div class="situation-tag">Etapy ścieżki</div>
           <p id="module-track-description" class="scenario-text"></p>
-          <div id="module-list" class="module-list" aria-label="Moduły wybranej ścieżki"></div>
-          <button class="btn-retry" data-action="path-home">
-            &larr; &nbsp;Wróć do wyboru ścieżek
-          </button>
+          <div id="module-list" class="module-list" aria-label="Poziomy wybranej ścieżki"></div>
+          <div class="btn-row" style="margin-bottom:0; gap:12px;">
+            <button class="btn-retry" data-action="path-home">
+              &larr; &nbsp;Wróć do wyboru ścieżek
+            </button>
+            <button id="btn-restart-track" class="btn-retry btn-header-ghost hidden" data-action="restart-track">
+              &#8635; &nbsp;Zacznij ścieżkę od nowa
+            </button>
+            <button id="btn-view-summary" class="btn-next-level hidden" data-action="complete-summary">
+              &#127942; &nbsp;Podsumowanie ścieżki
+            </button>
+          </div>
         </div>
 
         <div id="screen-scenario" class="panel">
@@ -70,12 +78,6 @@
           <span class="question-counter" id="question-counter">Pytanie 1 / 5</span>
           <div class="situation-tag">&#9888; &nbsp;SYTUACJA BEZPIECZEŃSTWA</div>
           <p class="scenario-text" id="scenario-text"></p>
-          <div id="scenario-clue-section" class="scenario-clue-section hidden">
-            <button id="scenario-clue-toggle" class="btn-retry scenario-clue-toggle" type="button" data-action="toggle-clue" aria-expanded="false">
-              Pokaż wskazówkę
-            </button>
-            <p id="scenario-clue" class="scenario-clue hidden"></p>
-          </div>
           <div class="btn-row">
             <button id="btn-a" class="btn-choice" data-action="answer" data-choice="A"></button>
             <button id="btn-b" class="btn-choice" data-action="answer" data-choice="B"></button>
@@ -133,13 +135,47 @@
               <button class="btn-retry" data-action="reset">
                 &#8635; &nbsp;Zagraj od początku
               </button>
+              <button id="btn-track-levels" class="btn-retry" data-action="track-levels">
+                Poziomy ścieżki
+              </button>
               <button id="btn-next-level" class="btn-next-level" data-action="next-level">
                 Następny poziom &nbsp;&rarr;
               </button>
-              <button id="btn-game-complete" class="btn-next-level hidden" disabled style="opacity:0.5; cursor:default;">
-                &#127942; &nbsp;Gra ukończona!
+              <button id="btn-game-complete" class="btn-next-level hidden" data-action="complete-summary">
+                &#127942; &nbsp;Gra ukończona &middot; Podsumowanie &nbsp;&rarr;
               </button>
             </div>
+          </div>
+        </div>
+
+        <div id="screen-complete" class="panel hidden">
+          <div class="trophy-icon">&#127942;</div>
+          <div class="situation-tag" id="complete-track-tag">ŚCIEŻKA UKOŃCZONA</div>
+          <div class="good-header" id="complete-title">STRAŻNIK INFRASTRUKTURY!</div>
+          <p class="event-desc" id="complete-desc"></p>
+
+          <div class="complete-stats">
+            <div class="complete-stat-card">
+              <span class="complete-stat-label">Wynik końcowy</span>
+              <span class="complete-stat-value" id="complete-stat-score">0 / 260</span>
+            </div>
+            <div class="complete-stat-card">
+              <span class="complete-stat-label">Trafienia za 1. razem</span>
+              <span class="complete-stat-value" id="complete-stat-accuracy">0%</span>
+            </div>
+            <div class="complete-stat-card">
+              <span class="complete-stat-label">Błędne próby</span>
+              <span class="complete-stat-value" id="complete-stat-mistakes">0</span>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top:24px; margin-bottom:0; flex-wrap:wrap; gap:12px;">
+            <button class="btn-retry" data-action="restart-track">
+              &#8635; &nbsp;Powtórz ścieżkę
+            </button>
+            <button class="btn-next-level" data-action="track-levels">
+              Poziomy ścieżki
+            </button>
           </div>
         </div>
       </main>

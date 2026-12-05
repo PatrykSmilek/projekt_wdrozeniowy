@@ -5,6 +5,8 @@ export const state = {
   guest: false,
   score: 0,
   completed: false,
+  wrongAttempts: 0,
+  missedDecisions: [],
   track: 'nonIT',
   level: 0,
   question: 0,
@@ -32,9 +34,12 @@ export function getActiveDecision() {
   return question.steps[Math.min(state.step, question.steps.length - 1)];
 }
 
+export function getTotalDecisions() {
+  return getActiveTrack().levels.reduce((total, level) => total + countDecisions(level), 0);
+}
+
 export function getMaxScore() {
-  const decisions = getActiveTrack().levels.reduce((total, level) => total + countDecisions(level), 0);
-  return decisions * PTS_PER_DECISION;
+  return getTotalDecisions() * PTS_PER_DECISION;
 }
 
 export function createSnapshot() {
@@ -44,6 +49,8 @@ export function createSnapshot() {
     score: state.score,
     maxScore: getMaxScore(),
     completed: state.completed,
+    wrongAttempts: state.wrongAttempts,
+    missedDecisions: [...state.missedDecisions],
     track: state.track,
     level: state.level,
     question: state.question,
@@ -74,6 +81,8 @@ export function applySnapshot(raw) {
   const rawScore = raw.score ?? raw.security_score ?? 0;
   state.score = Math.max(0, Math.min(Number(rawScore) || 0, getMaxScore()));
 
+  state.wrongAttempts = Number.isInteger(raw.wrongAttempts) && raw.wrongAttempts >= 0 ? raw.wrongAttempts : 0;
+  state.missedDecisions = Array.isArray(raw.missedDecisions) ? [...raw.missedDecisions] : [];
   state.completed = Boolean(raw.completed);
   state.screen = raw.screen || raw.current_screen || 'screen-path';
 }
