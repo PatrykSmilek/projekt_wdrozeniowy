@@ -4,7 +4,7 @@ Interaktywna gra edukacyjna o cyberbezpieczeństwie fizycznym i cyfrowym ze ści
 
 ## Uruchamianie (Docker Compose)
 
-1. Skopiuj `.env.example` do `.env` i ustaw własne hasło bazy danych (`POSTGRES_PASSWORD`, wymagane do uruchomienia kontenerów):
+1. Skopiuj `.env.example` do `.env` i ustaw własne hasło bazy danych (`POSTGRES_PASSWORD`, wymagane do uruchomienia kontenerów) oraz klucz administracyjny API (`ADMIN_API_KEY`):
 
 ```bash
 cp .env.example .env
@@ -24,9 +24,9 @@ docker compose up --build -d
 - **Adminer (przeglądarkowy podgląd bazy PostgreSQL):** `http://localhost:8080`
 - **PostgreSQL (lokalnie dla DBeaver / `psql`):** `127.0.0.1:5432`
 - **Healthcheck API:** `http://localhost:3000/api/health`
-- **Podsumowanie graczy (JSON):** `http://localhost:3000/api/users`
 - **Podsumowanie pojedynczego gracza (JSON):** `http://localhost:3000/api/summary/:username?track=nonIT`
-- **Statystyki trudności pytań (JSON):** `http://localhost:3000/api/question-stats`
+- **Podsumowanie graczy (JSON, wymaga `X-Admin-Key`):** `http://localhost:3000/api/users`
+- **Statystyki trudności pytań (JSON, wymaga `X-Admin-Key`):** `http://localhost:3000/api/question-stats`
 
 4. Zatrzymanie kontenerów:
 
@@ -36,7 +36,7 @@ docker compose down
 
 ## Dostęp techniczny do wyników graczy i statystyk
 
-Baza danych przechowuje konta graczy w tabeli `users` (z kaskadowym usuwaniem `ON DELETE CASCADE`), postęp osobno dla każdej ścieżki w `user_progress` (klucz `username + track`) oraz pełny dziennik wszystkich klikniętych odpowiedzi w `answer_attempts`, na podstawie których widoki SQL wyliczają **skuteczność za pierwszym razem** i **liczbę błędnych prób**. Usunięcie wiersza w `users` (w Adminerze lub przez `DELETE /api/users/:username`) automatycznie usuwa cały postęp i próby danego gracza.
+Baza danych przechowuje konta graczy w tabeli `users` (z kaskadowym usuwaniem `ON DELETE CASCADE`), postęp osobno dla każdej ścieżki w `user_progress` (klucz `username + track`) oraz pełny dziennik wszystkich klikniętych odpowiedzi w `answer_attempts`, na podstawie których widoki SQL wyliczają **skuteczność za pierwszym razem** i **liczbę błędnych prób**. Usunięcie wiersza w `users` (w Adminerze lub przez `DELETE /api/users/:username` z nagłówkiem `X-Admin-Key`) automatycznie usuwa cały postęp i próby danego gracza.
 
 ### 1. Przez przeglądarkę (Adminer – `http://localhost:8080`)
 - **System:** `PostgreSQL`
@@ -59,10 +59,11 @@ docker exec shadow_access_db psql -U shadow -d shadow_access -c "SELECT * FROM v
 
 ```bash
 curl http://localhost:3000/api/health
-curl http://localhost:3000/api/users
-curl http://localhost:3000/api/question-stats
 curl "http://localhost:3000/api/progress/adam?track=it"
 curl "http://localhost:3000/api/summary/adam?track=nonIT"
+curl -H "X-Admin-Key: TWOJ_KLUCZ_ADMINA" http://localhost:3000/api/users
+curl -H "X-Admin-Key: TWOJ_KLUCZ_ADMINA" http://localhost:3000/api/question-stats
+curl -X DELETE -H "X-Admin-Key: TWOJ_KLUCZ_ADMINA" http://localhost:3000/api/users/adam
 ```
 
 ## Technologie
@@ -103,6 +104,8 @@ projekt_wdrozeniowy/
    │  ├─ server.js
    │  ├─ app.js
    │  ├─ db.js
+   │  ├─ middleware/
+   │  │  └─ adminAuth.js
    │  └─ routes/
    │     ├─ assets.js
    │     ├─ progress.js

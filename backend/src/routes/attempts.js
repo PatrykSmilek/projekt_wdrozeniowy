@@ -1,10 +1,21 @@
 const express = require('express');
 const { pool } = require('../db');
+const { requireAdmin } = require('../middleware/adminAuth');
 
 const router = express.Router();
 
+const MAX_USERNAME_LENGTH = 40;
+const VALID_TRACKS = new Set(['nonIT', 'it']);
+
 function isNonNegativeInt(value) {
-  return Number.isInteger(value) && value >= 0;
+  return Number.isInteger(value) && value >= 0 && value <= 100;
+}
+
+function normalizeUsername(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_USERNAME_LENGTH) return null;
+  return trimmed;
 }
 
 router.post('/api/attempts', async (req, res) => {
@@ -16,11 +27,14 @@ router.post('/api/attempts', async (req, res) => {
     stepIndex = 0,
     choice,
     isCorrect
-  } = req.body;
+  } = req.body || {};
+
+  const trimmedUsername = normalizeUsername(username);
+  const validTrack = track === undefined || VALID_TRACKS.has(track);
 
   if (
-    !username ||
-    !username.trim() ||
+    !trimmedUsername ||
+    !validTrack ||
     !isNonNegativeInt(levelIndex) ||
     !isNonNegativeInt(questionIndex) ||
     !isNonNegativeInt(stepIndex) ||
@@ -30,7 +44,7 @@ router.post('/api/attempts', async (req, res) => {
     return res.status(400).json({ error: 'Nieprawidłowe dane próby' });
   }
 
-  const trimmedUsername = username.trim();
+  const normalizedTrack = track === 'it' ? 'it' : 'nonIT';
 
   try {
     await pool.query(
@@ -48,7 +62,7 @@ router.post('/api/attempts', async (req, res) => {
        RETURNING id, username, track, level_index, question_index, step_index, choice, is_correct, created_at`,
       [
         trimmedUsername,
-        track === 'it' ? 'it' : 'nonIT',
+        normalizedTrack,
         levelIndex,
         questionIndex,
         stepIndex,
@@ -64,7 +78,7 @@ router.post('/api/attempts', async (req, res) => {
   }
 });
 
-router.get('/api/question-stats', async (req, res) => {
+router.get('/api/question-stats', requireAdmin, async (req, res) => {
   try {
     const result = await pool.query('SELECT * FROM v_question_stats');
     return res.json(result.rows);
