@@ -1,5 +1,12 @@
 export const $ = id => document.getElementById(id);
 
+export function formatPolishText(text = '') {
+  return String(text)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/(?<=^|[\s\u00a0>„"(])([aiouwzAIOUWZ])\s+/g, '$1\u00a0');
+}
+
 export function show(...ids) {
   ids.forEach(id => $(id)?.classList.remove('hidden'));
 }
