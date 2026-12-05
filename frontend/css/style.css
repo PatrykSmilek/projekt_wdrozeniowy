@@ -57,6 +57,7 @@ html, body {
 }
 
 #header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -72,13 +73,20 @@ html, body {
   font-weight: 800;
   color: var(--blue);
   letter-spacing: 2.5px;
+  white-space: nowrap;
 }
 
 #level-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
   font-size: 12px;
   font-weight: 500;
   color: var(--txt-mid);
   letter-spacing: 1.5px;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 #score-widget {
@@ -203,11 +211,13 @@ html, body {
 }
 
 .scenario-text {
-  font-size: 21px;
-  font-weight: 700;
+  max-width: 56ch;
+  margin: 0 auto 30px;
+  font-size: 19px;
+  font-weight: 500;
   line-height: 1.65;
   color: var(--txt);
-  margin-bottom: 36px;
+  text-wrap: balance;
 }
 
 #screen-scenario .multi-step-title,
@@ -217,25 +227,30 @@ html, body {
 }
 
 #screen-scenario .multi-step-title {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   color: var(--blue);
-  font-size: 0.72em;
-  letter-spacing: 0.8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
 }
 
 #screen-scenario .multi-step-context {
   margin-bottom: 16px;
   color: var(--txt-mid);
-  font-size: 0.86em;
-  font-weight: 500;
-  line-height: 1.5;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+  text-wrap: balance;
 }
 
 #screen-scenario .multi-step-prompt {
-  padding-top: 14px;
+  padding-top: 16px;
   border-top: 1px solid rgba(0, 168, 255, 0.2);
-  font-size: 0.92em;
-  line-height: 1.5;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--txt);
+  text-wrap: balance;
 }
 
 .btn-row {
@@ -288,17 +303,56 @@ html, body {
   font-size: 12px;
 }
 
-.module-choice-resume {
-  grid-column: 1 / -1;
-  min-height: auto;
-  border-color: rgba(0, 200, 150, 0.5);
-  background: rgba(0, 200, 150, 0.12);
+.module-choice-status {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
 }
 
-.module-choice-resume:hover,
-.module-choice-resume:focus-visible {
-  background: rgba(0, 200, 150, 0.22);
-  border-color: var(--success);
+.module-choice-active {
+  border-color: var(--blue);
+  background: rgba(0, 120, 200, 0.24);
+  box-shadow: 0 4px 20px rgba(0, 168, 255, 0.18);
+}
+
+.module-choice-active .module-choice-status {
+  color: var(--blue);
+}
+
+.module-choice-done {
+  border-color: rgba(0, 200, 150, 0.45);
+  background: rgba(0, 200, 150, 0.1);
+  cursor: default;
+}
+
+.module-choice-done:hover,
+.module-choice-done:focus-visible {
+  transform: none;
+  background: rgba(0, 200, 150, 0.1);
+  border-color: rgba(0, 200, 150, 0.45);
+}
+
+.module-choice-done .module-choice-status {
+  color: var(--success);
+}
+
+.module-choice-locked {
+  opacity: 0.48;
+  border-color: var(--border);
+  background: rgba(15, 22, 36, 0.65);
+  cursor: not-allowed;
+}
+
+.module-choice-locked:hover,
+.module-choice-locked:focus-visible {
+  transform: none;
+  background: rgba(15, 22, 36, 0.65);
+  border-color: var(--border);
+}
+
+.module-choice-locked .module-choice-status {
+  color: var(--txt-mid);
 }
 
 .btn-choice {
@@ -333,6 +387,7 @@ html, body {
   max-width: none;
   line-height: 1.45;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .btn-choice::before {
@@ -362,27 +417,6 @@ html, body {
 .hint {
   font-size: 13px;
   color: var(--txt-mid);
-}
-
-.scenario-clue-section {
-  margin: -20px 0 24px;
-}
-
-.scenario-clue-toggle {
-  padding: 10px 18px;
-  font-size: 13px;
-}
-
-.scenario-clue {
-  margin: 12px auto 0;
-  max-width: 560px;
-  padding: 12px 16px;
-  border: 1px solid rgba(0, 168, 255, 0.25);
-  border-radius: 8px;
-  background: rgba(0, 168, 255, 0.08);
-  color: var(--txt-mid);
-  font-size: 14px;
-  line-height: 1.6;
 }
 
 #screen-bad {
@@ -424,10 +458,12 @@ html, body {
 }
 
 .event-desc {
+  max-width: 56ch;
+  margin: 0 auto 22px;
   font-size: 16px;
   line-height: 1.65;
   color: var(--txt);
-  margin-bottom: 22px;
+  text-wrap: balance;
 }
 
 .knowledge-box {
@@ -448,9 +484,10 @@ html, body {
 }
 
 .knowledge-box p {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--txt-mid);
   line-height: 1.7;
+  text-wrap: pretty;
 }
 
 .knowledge-box strong { color: var(--txt); }
@@ -558,6 +595,68 @@ html, body {
   font-weight: 800;
   color: var(--success);
   margin-bottom: 14px;
+}
+
+#screen-complete {
+  border-color: rgba(0, 200, 150, 0.5);
+  box-shadow: 0 0 32px rgba(0, 200, 150, 0.14);
+}
+
+.trophy-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: rgba(255, 184, 48, 0.12);
+  border: 2px solid rgba(255, 184, 48, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 18px;
+  font-size: 30px;
+  filter: drop-shadow(0 0 10px rgba(255, 184, 48, 0.3));
+}
+
+.complete-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.complete-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 12px;
+  border-radius: 8px;
+  background: rgba(10, 14, 26, 0.65);
+  border: 1px solid var(--border);
+}
+
+.complete-stat-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--txt-mid);
+}
+
+.complete-stat-value {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--txt);
+}
+
+@media (max-width: 960px) {
+  #level-label {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .complete-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .separator {
@@ -767,12 +866,14 @@ html, body {
     font-size: 18px;
   }
 
-  #screen-scenario .scenario-clue-section {
-    margin: -8px 0 14px;
-  }
-
   #screen-scenario .btn-row {
     margin-bottom: 12px;
+  }
+}
+
+@media (max-width: 960px) {
+  #level-label {
+    display: none;
   }
 }
 

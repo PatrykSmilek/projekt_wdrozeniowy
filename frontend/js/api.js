@@ -39,6 +39,19 @@ export async function fetchRemoteProgress(username, track) {
   }
 }
 
+export async function fetchPlayerSummary(username, track) {
+  if (!username) return null;
+  try {
+    const query = `?track=${encodeURIComponent(track || 'nonIT')}`;
+    const response = await fetch(`${API_BASE}/summary/${encodeURIComponent(username)}${query}`);
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (err) {
+    console.warn('Nie udało się pobrać podsumowania z API:', err);
+    return null;
+  }
+}
+
 export async function saveRemoteProgress(snapshot) {
   if (!snapshot.username) return false;
   try {

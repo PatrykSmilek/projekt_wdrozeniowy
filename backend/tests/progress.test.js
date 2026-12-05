@@ -69,14 +69,14 @@ describe('Shadow Access API', () => {
     const row = {
       username: 'adam',
       track: 'nonIT',
-      security_score: 100,
-      best_score: 100,
-      max_score: 100,
+      security_score: 260,
+      best_score: 260,
+      max_score: 260,
       completed: true,
-      current_screen: 'screen-good',
-      current_level: 1,
-      current_question: 4,
-      current_step: 0
+      current_screen: 'screen-good-final',
+      current_level: 3,
+      current_question: 5,
+      current_step: 2
     };
     mockQuery.mockResolvedValueOnce({ rows: [row] });
 
@@ -84,14 +84,13 @@ describe('Shadow Access API', () => {
       .post('/api/progress')
       .send({
         username: 'adam',
-        security_score: 100,
-        maxScore: 100,
+        security_score: 260,
         completed: true,
-        currentScreen: 'screen-good',
+        currentScreen: 'screen-good-final',
         track: 'nonIT',
-        currentLevel: 1,
-        currentQuestion: 4,
-        currentStep: 0
+        currentLevel: 3,
+        currentQuestion: 5,
+        currentStep: 2
       })
       .set('Content-Type', 'application/json');
 
@@ -99,7 +98,7 @@ describe('Shadow Access API', () => {
     expect(response.body).toEqual(row);
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining('ON CONFLICT (username, track) DO UPDATE'),
-      ['adam', 'nonIT', 100, 100, true, 'screen-good', 1, 4, 0]
+      ['adam', 'nonIT', 260, 260, true, 'screen-good-final', 3, 5, 2]
     );
   });
 
@@ -155,5 +154,13 @@ describe('Shadow Access API', () => {
     const statsRes = await request(app).get('/api/question-stats');
     expect(statsRes.status).toBe(200);
     expect(statsRes.body[0].question_number).toBe(1);
+
+    mockQuery.mockResolvedValueOnce({
+      rowCount: 1,
+      rows: [{ username: 'adam', track: 'nonIT', first_try_correct: 24, decisions_attempted: 26, first_try_accuracy_pct: 92.3, wrong_attempts: 2 }]
+    });
+    const summaryRes = await request(app).get('/api/summary/adam?track=nonIT');
+    expect(summaryRes.status).toBe(200);
+    expect(summaryRes.body.first_try_correct).toBe(24);
   });
 });

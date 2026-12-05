@@ -5,6 +5,7 @@ import {
   getActiveLevel,
   getActiveQuestion,
   getActiveDecision,
+  getTotalDecisions,
   getMaxScore,
   createSnapshot,
   applySnapshot
@@ -14,12 +15,14 @@ import {
   saveLocalProgress,
   clearLocalProgress,
   fetchRemoteProgress,
+  fetchPlayerSummary,
   saveRemoteProgress,
   recordAttempt
 } from './api.js';
 import { background } from './background.js';
 import {
   $,
+  formatPolishText,
   show,
   hide,
   toggle,
@@ -59,6 +62,8 @@ async function persistProgress({ silent = true } = {}) {
 
 function resetScore() {
   state.score = 0;
+  state.wrongAttempts = 0;
+  state.missedDecisions = [];
   refreshScore();
   background.updateProgress(0, getMaxScore());
 }
@@ -71,96 +76,199 @@ function applyLevelHeader(lvl) {
   icon.innerHTML = lvl.iconHTML;
 }
 
+function advanceCompletedPendingStep() {
+  const { levels } = getActiveTrack();
+  const lvl = getActiveLevel();
+  const question = getActiveQuestion();
+
+  const finishQuestionOrLevel = () => {
+    if (state.question < lvl.questions.length - 1) {
+      state.question += 1;
+      state.step = 0;
+      state.screen = 'screen-scenario';
+      return true;
+    }
+    if (state.level < levels.length - 1) {
+      state.level += 1;
+      state.question = 0;
+      state.step = 0;
+      state.screen = 'screen-modules';
+      return true;
+    }
+    state.completed = true;
+    state.screen = 'screen-modules-complete';
+    return true;
+  };
+
+  if (state.screen === 'screen-good') {
+    if (question.steps) {
+      if (state.step < question.steps.length - 1) {
+        state.step += 1;
+        state.screen = 'screen-scenario';
+        return true;
+      }
+      return finishQuestionOrLevel();
+    }
+    return finishQuestionOrLevel();
+  }
+
+  if (state.screen === 'screen-good-summary') {
+    return finishQuestionOrLevel();
+  }
+
+  if (state.screen === 'screen-good-final' || state.screen === 'screen-complete') {
+    if (state.level < levels.length - 1) {
+      state.level += 1;
+      state.question = 0;
+      state.step = 0;
+      state.screen = 'screen-modules';
+      return true;
+    }
+    state.completed = true;
+    state.screen = 'screen-modules-complete';
+    return true;
+  }
+
+  return false;
+}
+
 export async function chooseTrack(track) {
   const normalizedTrack = track === 'it' ? 'it' : 'nonIT';
+  const switchingTrack = state.track !== normalizedTrack;
   state.track = normalizedTrack;
+
+  if (state.username) {
+    state.level = 0;
+    state.question = 0;
+    state.step = 0;
+    state.completed = false;
+    resetScore();
+
+    const remote = await fetchRemoteProgress(state.username, normalizedTrack);
+    if (state.track !== normalizedTrack) return;
+    if (remote) {
+      applySnapshot(remote);
+      const advanced = advanceCompletedPendingStep();
+      refreshScore();
+      background.updateProgress(state.score, getMaxScore());
+      if (advanced) {
+        await saveRemoteProgress(createSnapshot());
+      }
+    }
+  } else if (switchingTrack) {
+    state.level = 0;
+    state.question = 0;
+    state.step = 0;
+    state.completed = false;
+    resetScore();
+  } else {
+    advanceCompletedPendingStep();
+    refreshScore();
+    background.updateProgress(state.score, getMaxScore());
+  }
+
+  const isComplete = state.screen === 'screen-modules-complete';
+  renderModuleSelection(isComplete);
+  show('btn-path-home');
+  navigateToScreen('screen-modules', isComplete ? 'screen-modules-complete' : 'screen-modules');
+  saveLocalProgress(createSnapshot());
+}
+
+function renderModuleSelection(allDone = false) {
+  const list = $('module-list');
+  const track = getActiveTrack();
+  const maxScore = getMaxScore();
+
+  const trackHeader = state.track === 'it' ? 'ŚCIEŻKA : PERSONEL IT' : 'ŚCIEŻKA : PERSONEL SPOZA IT';
+  $('level-label').textContent = trackHeader;
+  $('footer-level').textContent = `SHADOW ACCESS \u00b7 ${track.name} \u00b7 Seargin`;
+  $('module-track-description').textContent = allDone
+    ? `Ścieżka ${track.name} ukończona! Wynik końcowy: ${state.score} / ${maxScore} pkt.`
+    : `Ścieżka ${track.name} · przechodź poziomy po kolei od 01 do 0${track.levels.length}.`;
+  list.replaceChildren();
+
+  track.levels.forEach((level, index) => {
+    const isDone = allDone || index < state.level;
+    const isActive = !allDone && index === state.level;
+    const inProgress = isActive && (state.question > 0 || state.step > 0);
+
+    const moduleButton = document.createElement('button');
+    const status = document.createElement('span');
+    const title = document.createElement('span');
+    const details = document.createElement('span');
+
+    moduleButton.type = 'button';
+    status.className = 'module-choice-status';
+    title.className = 'module-choice-title';
+    title.textContent = level.label;
+    details.className = 'module-choice-details';
+    details.textContent = `${level.questions.length} scenariuszy · ${countDecisions(level)} decyzji`;
+
+    if (isDone) {
+      moduleButton.className = 'module-choice module-choice-done';
+      moduleButton.disabled = true;
+      status.textContent = '\u2713 Ukończony';
+    } else if (isActive) {
+      moduleButton.className = 'module-choice module-choice-active';
+      status.textContent = inProgress
+        ? `\u25b6 W trakcie · Kontynuuj (Scenariusz ${state.question + 1} / ${level.questions.length})`
+        : '\u25b6 Odblokowany · Kliknij, aby rozpocząć';
+      moduleButton.addEventListener('click', () => enterActiveLevel());
+    } else {
+      moduleButton.className = 'module-choice module-choice-locked';
+      moduleButton.disabled = true;
+      status.textContent = '\ud83d\udd12 Zablokowany · Ukończ poprzedni poziom';
+    }
+
+    moduleButton.append(status, title, details);
+    list.appendChild(moduleButton);
+  });
+
+  const hasProgressToReset =
+    allDone || state.level > 0 || state.question > 0 || state.step > 0 || state.score > 0;
+  toggle('btn-restart-track', hasProgressToReset);
+  toggle('btn-view-summary', allDone);
+}
+
+function enterActiveLevel() {
+  applyLevelHeader(getActiveLevel());
+  background.updateProgress(state.score, getMaxScore());
+  refreshScore();
+  hide('good-final-section', 'good-next-section', 'multi-step-summary-section');
+  resetProgressBar();
+  show('btn-path-home');
+  renderQuestion();
+  navigateToScreen('screen-scenario');
+  persistProgress();
+}
+
+export function openTrackLevels() {
+  advanceCompletedPendingStep();
+  const isComplete = state.screen === 'screen-modules-complete';
+  renderModuleSelection(isComplete);
+  show('btn-path-home');
+  navigateToScreen('screen-modules', isComplete ? 'screen-modules-complete' : 'screen-modules');
+  persistProgress();
+}
+
+export function restartCurrentTrack() {
   state.level = 0;
   state.question = 0;
   state.step = 0;
   state.completed = false;
   resetScore();
-
-  let resumableSnapshot = null;
-  if (state.username) {
-    const remote = await fetchRemoteProgress(state.username, normalizedTrack);
-    if (state.track !== normalizedTrack) return;
-    if (remote) {
-      applySnapshot(remote);
-      refreshScore();
-      background.updateProgress(state.score, getMaxScore());
-      const savedScreen = remote.screen || remote.current_screen;
-      if (savedScreen && savedScreen !== 'screen-path' && savedScreen !== 'screen-modules') {
-        resumableSnapshot = remote;
-      }
-    }
-  }
-
-  renderModuleSelection(resumableSnapshot);
+  renderModuleSelection(false);
   show('btn-path-home');
   navigateToScreen('screen-modules');
-  saveLocalProgress(createSnapshot());
-}
-
-function resumeTrackProgress(snapshot) {
-  applySnapshot(snapshot);
-  restoreViewFromState();
-  saveLocalProgress(createSnapshot());
-}
-
-function renderModuleSelection(resumableSnapshot = null) {
-  const list = $('module-list');
-  const track = getActiveTrack();
-
-  $('module-track-description').textContent =
-    `Ścieżka ${track.name} · wybierz moduł, od którego chcesz zacząć.`;
-  list.replaceChildren();
-
-  if (resumableSnapshot) {
-    const savedLevel = getActiveLevel();
-    const resumeButton = document.createElement('button');
-    const resumeTitle = document.createElement('span');
-    const resumeDetails = document.createElement('span');
-
-    resumeButton.type = 'button';
-    resumeButton.className = 'module-choice module-choice-resume';
-    resumeTitle.className = 'module-choice-title';
-    resumeTitle.textContent = 'Kontynuuj zapisany postęp \u2192';
-    resumeDetails.className = 'module-choice-details';
-    resumeDetails.textContent =
-      `${savedLevel.label} · Scenariusz ${state.question + 1} / ${savedLevel.questions.length} · Wynik: ${state.score} / ${getMaxScore()} pkt`;
-    resumeButton.append(resumeTitle, resumeDetails);
-    resumeButton.addEventListener('click', () => resumeTrackProgress(resumableSnapshot));
-    list.appendChild(resumeButton);
-  }
-
-  track.levels.forEach((level, index) => {
-    const moduleButton = document.createElement('button');
-    const title = document.createElement('span');
-    const details = document.createElement('span');
-
-    moduleButton.type = 'button';
-    moduleButton.className = 'module-choice';
-    title.className = 'module-choice-title';
-    title.textContent = level.label;
-    details.className = 'module-choice-details';
-    details.textContent = `${level.questions.length} scenariuszy · ${countDecisions(level)} decyzji`;
-    moduleButton.append(title, details);
-    moduleButton.addEventListener('click', () => startModule(index));
-    list.appendChild(moduleButton);
-  });
-}
-
-function startModule(levelIndex) {
-  state.question = 0;
-  state.step = 0;
-  state.completed = false;
-  resetScore();
-
-  loadLevel(levelIndex);
   persistProgress();
 }
 
 export function returnToPathSelection() {
+  if (advanceCompletedPendingStep()) {
+    persistProgress();
+  }
+  $('level-label').textContent = 'WYBÓR ŚCIEŻKI';
+  $('footer-level').textContent = 'SHADOW ACCESS \u00b7 Strażnik Infrastruktury \u00b7 Seargin';
   hide('btn-path-home');
   navigateToScreen('screen-path');
   saveLocalProgress(createSnapshot());
@@ -187,6 +295,20 @@ function loadQuestion(questionIndex) {
   renderQuestion();
 }
 
+let activeCorrectChoice = 'A';
+
+function renderDecisionChoices(decision) {
+  const swapped = Math.random() < 0.5;
+  const optionAText = formatPolishText(swapped ? decision.btnB : decision.btnA);
+  const optionBText = formatPolishText(swapped ? decision.btnA : decision.btnB);
+  activeCorrectChoice = swapped
+    ? (decision.correctBtn === 'A' ? 'B' : 'A')
+    : decision.correctBtn;
+
+  $('btn-a').innerHTML = `A \u00a0-\u00a0 ${optionAText}`;
+  $('btn-b').innerHTML = `B \u00a0-\u00a0 ${optionBText}`;
+}
+
 function renderQuestion() {
   const lvl = getActiveLevel();
   const question = getActiveQuestion();
@@ -197,33 +319,18 @@ function renderQuestion() {
     ? `Sprawa ${state.question + 1} / ${lvl.questions.length} · Krok ${state.step + 1} / ${question.steps.length}`
     : `Pytanie ${state.question + 1} / ${lvl.questions.length}`;
   $('scenario-text').innerHTML = isMultiStep
-    ? `<strong class="multi-step-title">${question.title}</strong><span class="multi-step-context">${question.scenarioText}</span><span class="multi-step-prompt">${decision.scenarioText}</span>`
-    : question.scenarioText;
+    ? `<strong class="multi-step-title">${formatPolishText(question.title)}</strong><span class="multi-step-context">${formatPolishText(question.scenarioText)}</span><span class="multi-step-prompt">${formatPolishText(decision.scenarioText)}</span>`
+    : formatPolishText(question.scenarioText);
 
-  $('btn-a').innerHTML = `A \u00a0\u2014\u00a0 ${decision.btnA}`;
-  $('btn-b').innerHTML = `B \u00a0\u2014\u00a0 ${decision.btnB}`;
+  renderDecisionChoices(decision);
 
-  toggle('scenario-clue-section', isMultiStep);
-  setClueVisible(false);
-  $('scenario-clue').textContent = isMultiStep ? decision.clue : '';
   if (!isMultiStep) {
     $('good-next-button').textContent = 'Następne pytanie →';
   }
 }
 
-function setClueVisible(visible) {
-  const clueToggle = $('scenario-clue-toggle');
-  clueToggle.setAttribute('aria-expanded', String(visible));
-  clueToggle.textContent = visible ? 'Ukryj wskazówkę' : 'Pokaż wskazówkę';
-  toggle('scenario-clue', visible);
-}
-
-export function toggleClue() {
-  setClueVisible($('scenario-clue-toggle').getAttribute('aria-expanded') !== 'true');
-}
-
 export function answer(choice) {
-  const isCorrect = choice === getActiveDecision().correctBtn;
+  const isCorrect = choice === activeCorrectChoice;
   if (state.username) {
     recordAttempt({
       username: state.username,
@@ -243,10 +350,17 @@ export function answer(choice) {
 }
 
 function handleBadChoice() {
+  state.wrongAttempts += 1;
+  const decisionKey = `${state.level}-${state.question}-${state.step}`;
+  if (!state.missedDecisions.includes(decisionKey)) {
+    state.missedDecisions.push(decisionKey);
+  }
+  saveLocalProgress(createSnapshot());
+
   const decision = getActiveDecision();
-  $('bad-event-desc').innerHTML = decision.badEventDesc;
+  $('bad-event-desc').innerHTML = formatPolishText(decision.badEventDesc);
   $('knowledge-title').innerHTML = decision.knowledgeTitle;
-  $('knowledge-text').innerHTML = decision.knowledgeText;
+  $('knowledge-text').innerHTML = formatPolishText(decision.knowledgeText);
 
   navigateToScreen('screen-bad');
   triggerFlash('red');
@@ -258,7 +372,7 @@ function renderGoodScreenContent() {
   const question = getActiveQuestion();
   const isLastQuestion = state.question === lvl.questions.length - 1;
 
-  $('good-desc').innerHTML = getActiveDecision().goodDesc;
+  $('good-desc').innerHTML = formatPolishText(getActiveDecision().goodDesc);
 
   if (question.steps) {
     const isLastStep = state.step === question.steps.length - 1;
@@ -281,10 +395,12 @@ function renderGoodScreenContent() {
 function renderMultiStepSummary() {
   const { summary } = getActiveQuestion();
   hide('good-next-section', 'good-final-section');
-  $('good-desc').innerHTML = getActiveDecision().goodDesc;
-  $('multi-step-summary-intro').textContent = summary.intro;
-  $('multi-step-summary-list').innerHTML = summary.points.map(point => `<li>${point}</li>`).join('');
-  $('multi-step-summary-takeaway').textContent = summary.takeaway;
+  $('good-desc').innerHTML = formatPolishText(getActiveDecision().goodDesc);
+  $('multi-step-summary-intro').textContent = formatPolishText(summary.intro);
+  $('multi-step-summary-list').innerHTML = summary.points
+    .map(point => `<li>${formatPolishText(point)}</li>`)
+    .join('');
+  $('multi-step-summary-takeaway').textContent = formatPolishText(summary.takeaway);
   show('multi-step-summary-section');
 }
 
@@ -363,19 +479,88 @@ export function goToNextLevel() {
   persistProgress();
 }
 
+function applyCompleteStats({ score, maxScore, firstTryCorrect, totalDecisions, wrongAttempts }) {
+  const accuracyPct = totalDecisions > 0 ? Math.round((firstTryCorrect / totalDecisions) * 100) : 100;
+  const trackLabel = state.track === 'it' ? 'Personel IT' : 'Personel spoza IT';
+
+  $('level-label').textContent = 'PODSUMOWANIE ŚCIEŻKI';
+  $('footer-level').textContent = `SHADOW ACCESS \u00b7 ${trackLabel} \u00b7 Seargin`;
+  $('complete-track-tag').textContent = `UKOŃCZONO: ${trackLabel.toUpperCase()}`;
+  $('complete-stat-score').textContent = `${score} / ${maxScore} pkt`;
+  $('complete-stat-accuracy').textContent = `${firstTryCorrect} / ${totalDecisions} (${accuracyPct}%)`;
+  $('complete-stat-mistakes').textContent = String(wrongAttempts);
+
+  if (accuracyPct >= 90) {
+    $('complete-title').textContent = 'STRAŻNIK INFRASTRUKTURY!';
+    $('complete-desc').textContent =
+      `Znakomity wynik w ścieżce „${trackLabel}”! Bez trudu rozpoznajesz manipulację, chronisz dane i właściwie reagujesz na incydenty.`;
+  } else if (accuracyPct >= 70) {
+    $('complete-title').textContent = 'ŚWIADOMY OBROŃCA!';
+    $('complete-desc').textContent =
+      `Ukończyłeś/aś całą ścieżkę „${trackLabel}” z dobrą skutecznością. Pojedyncze pułapki zostały wychwycone i przeanalizowane.`;
+  } else {
+    $('complete-title').textContent = 'ŚCIEŻKA ZALICZONA!';
+    $('complete-desc').textContent =
+      `Wszystkie poziomy ścieżki „${trackLabel}” są za Tobą. Warto powtórzyć ścieżkę, aby poprawić skuteczność decyzji za pierwszym razem.`;
+  }
+}
+
+async function renderCompleteSummary() {
+  const totalDecisions = getTotalDecisions();
+  const maxScore = getMaxScore();
+  const localFirstTry = Math.max(0, totalDecisions - state.missedDecisions.length);
+
+  applyCompleteStats({
+    score: state.score,
+    maxScore,
+    firstTryCorrect: localFirstTry,
+    totalDecisions,
+    wrongAttempts: state.wrongAttempts
+  });
+
+  if (state.username && state.wrongAttempts === 0 && state.missedDecisions.length === 0) {
+    const activeTrack = state.track;
+    const summary = await fetchPlayerSummary(state.username, activeTrack);
+    if (summary && state.track === activeTrack && state.screen === 'screen-complete' && summary.decisions_attempted > 0) {
+      applyCompleteStats({
+        score: state.score,
+        maxScore,
+        firstTryCorrect: summary.first_try_correct,
+        totalDecisions: summary.decisions_attempted,
+        wrongAttempts: summary.wrong_attempts
+      });
+    }
+  }
+}
+
+export function openCompleteSummary() {
+  state.completed = true;
+  show('btn-path-home');
+  renderCompleteSummary();
+  navigateToScreen('screen-complete');
+  persistProgress();
+}
+
 export function retryQuestion() {
+  renderDecisionChoices(getActiveDecision());
   navigateToScreen('screen-scenario');
 }
 
 export function resetGame() {
   state.score = 0;
   state.completed = false;
-  state.track = 'nonIT';
+  state.wrongAttempts = 0;
+  state.missedDecisions = [];
   state.level = 0;
   state.question = 0;
   state.step = 0;
   refreshScore();
   background.updateProgress(0, getMaxScore());
+  if (state.username) {
+    saveRemoteProgress({ ...createSnapshot(), screen: 'screen-modules' });
+  }
+  $('level-label').textContent = 'WYBÓR ŚCIEŻKI';
+  $('footer-level').textContent = 'SHADOW ACCESS \u00b7 Strażnik Infrastruktury \u00b7 Seargin';
   hide('btn-path-home');
   navigateToScreen('screen-path');
   saveLocalProgress(createSnapshot());
@@ -385,10 +570,18 @@ function restoreViewFromState() {
   refreshScore();
   background.updateProgress(state.score, getMaxScore());
 
-  if (state.screen === 'screen-modules') {
-    renderModuleSelection();
+  if (state.screen === 'screen-complete') {
     show('btn-path-home');
-    navigateToScreen('screen-modules');
+    renderCompleteSummary();
+    navigateToScreen('screen-complete');
+    return;
+  }
+
+  if (state.screen === 'screen-modules' || state.screen === 'screen-modules-complete') {
+    const isComplete = state.screen === 'screen-modules-complete';
+    renderModuleSelection(isComplete);
+    show('btn-path-home');
+    navigateToScreen('screen-modules', isComplete ? 'screen-modules-complete' : 'screen-modules');
     return;
   }
 
@@ -410,7 +603,7 @@ function restoreViewFromState() {
       return;
     }
     if (state.screen === 'screen-good-final') {
-      $('good-desc').innerHTML = getActiveDecision().goodDesc;
+      $('good-desc').innerHTML = formatPolishText(getActiveDecision().goodDesc);
       showLevelCompletion();
       navigateToScreen('screen-good', 'screen-good-final');
       return;
@@ -505,6 +698,7 @@ export function logout() {
   clearLocalProgress();
   state.username = null;
   state.guest = false;
+  state.track = 'nonIT';
   updateUserHeader(null);
   resetGame();
   clearLocalProgress();

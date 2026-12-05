@@ -5,8 +5,10 @@ import { $ } from './ui.js';
 const actions = {
   'choose-track': el => game.chooseTrack(el.dataset.track),
   'path-home': () => game.returnToPathSelection(),
+  'track-levels': () => game.openTrackLevels(),
+  'restart-track': () => game.restartCurrentTrack(),
+  'complete-summary': () => game.openCompleteSummary(),
   'answer': el => game.answer(el.dataset.choice),
-  'toggle-clue': () => game.toggleClue(),
   'retry': () => game.retryQuestion(),
   'next': () => game.nextQuestion(),
   'continue-case': () => game.continueAfterMultiStepScenario(),
