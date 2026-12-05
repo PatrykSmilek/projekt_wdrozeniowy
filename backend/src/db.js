@@ -5,8 +5,9 @@ const dotenv = require('dotenv');
 
 dotenv.config();
 
+// Brak domyślnych danych dostępowych w kodzie: DATABASE_URL musi pochodzić ze środowiska (.env).
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://shadow:shadowpass@localhost:5432/shadow_access',
+  connectionString: process.env.DATABASE_URL,
 });
 
 async function ensureSchema() {

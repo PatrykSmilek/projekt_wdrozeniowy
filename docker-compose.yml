@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-shadow}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shadowpass}
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?Ustaw POSTGRES_PASSWORD w pliku .env}'
       POSTGRES_DB: ${POSTGRES_DB:-shadow_access}
     volumes:
       - db_data:/var/lib/postgresql/data
@@ -30,7 +30,7 @@ services:
     ports:
       - '${APP_PORT:-3000}:3000'
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-shadow}:${POSTGRES_PASSWORD:-shadowpass}@db:5432/${POSTGRES_DB:-shadow_access}
+      DATABASE_URL: 'postgres://${POSTGRES_USER:-shadow}:${POSTGRES_PASSWORD:?Ustaw POSTGRES_PASSWORD w pliku .env}@db:5432/${POSTGRES_DB:-shadow_access}'
       PORT: '3000'
 
   adminer:

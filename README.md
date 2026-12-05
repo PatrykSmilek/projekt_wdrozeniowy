@@ -4,11 +4,13 @@ Interaktywna gra edukacyjna o cyberbezpieczeństwie fizycznym i cyfrowym ze ści
 
 ## Uruchamianie (Docker Compose)
 
-1. *(Opcjonalnie)* skopiuj `.env.example` do `.env` i dostosuj dane dostępowe bazy lub porty:
+1. Skopiuj `.env.example` do `.env` i ustaw własne hasło bazy danych (`POSTGRES_PASSWORD`, wymagane do uruchomienia kontenerów):
 
 ```bash
 cp .env.example .env
 ```
+
+*(W PowerShell: `Copy-Item .env.example .env`)*
 
 2. Z katalogu głównego projektu uruchom kontenery:
 
@@ -23,6 +25,7 @@ docker compose up --build -d
 - **PostgreSQL (lokalnie dla DBeaver / `psql`):** `127.0.0.1:5432`
 - **Healthcheck API:** `http://localhost:3000/api/health`
 - **Podsumowanie graczy (JSON):** `http://localhost:3000/api/users`
+- **Podsumowanie pojedynczego gracza (JSON):** `http://localhost:3000/api/summary/:username?track=nonIT`
 - **Statystyki trudności pytań (JSON):** `http://localhost:3000/api/question-stats`
 
 4. Zatrzymanie kontenerów:
@@ -38,7 +41,7 @@ Baza danych przechowuje postęp osobno dla każdej ścieżki (`user_progress`, k
 ### 1. Przez przeglądarkę (Adminer – `http://localhost:8080`)
 - **System:** `PostgreSQL`
 - **Serwer:** `db`
-- **Użytkownik / Hasło / Baza danych:** zgodnie z `.env` (domyślnie `shadow` / `shadowpass` / `shadow_access`)
+- **Użytkownik / Hasło / Baza danych:** zgodnie z wartościami ustawionymi w lokalnym pliku `.env` (plik `.env` jest ignorowany przez Git)
 
 Po zalogowaniu wybierz w menu po lewej jeden z gotowych widoków (z możliwością eksportu do CSV):
 - **`v_player_summary`** — lista graczy ze ścieżką (`nonIT` / `it`), bieżącym i najlepszym wynikiem (`security_score`, `best_score`, `max_score`), flagą ukończenia (`completed`), liczbą podjętych decyzji (`decisions_attempted`), liczbą i procentem trafień za 1. razem (`first_try_correct`, `first_try_accuracy_pct`) oraz sumą błędów (`wrong_attempts`).
@@ -59,6 +62,7 @@ curl http://localhost:3000/api/health
 curl http://localhost:3000/api/users
 curl http://localhost:3000/api/question-stats
 curl "http://localhost:3000/api/progress/adam?track=it"
+curl "http://localhost:3000/api/summary/adam?track=nonIT"
 ```
 
 ## Technologie
