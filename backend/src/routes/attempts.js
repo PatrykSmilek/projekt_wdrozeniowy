@@ -30,7 +30,16 @@ router.post('/api/attempts', async (req, res) => {
     return res.status(400).json({ error: 'Nieprawidłowe dane próby' });
   }
 
+  const trimmedUsername = username.trim();
+
   try {
+    await pool.query(
+      `INSERT INTO users (username)
+       VALUES ($1)
+       ON CONFLICT (username) DO UPDATE SET last_seen_at = NOW()`,
+      [trimmedUsername]
+    );
+
     const result = await pool.query(
       `INSERT INTO answer_attempts (
          username, track, level_index, question_index, step_index, choice, is_correct
@@ -38,7 +47,7 @@ router.post('/api/attempts', async (req, res) => {
        VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id, username, track, level_index, question_index, step_index, choice, is_correct, created_at`,
       [
-        username.trim(),
+        trimmedUsername,
         track === 'it' ? 'it' : 'nonIT',
         levelIndex,
         questionIndex,

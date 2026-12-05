@@ -71,6 +71,7 @@ router.post('/api/progress', async (req, res) => {
     return res.status(400).json({ error: 'Nieprawidłowe dane wejściowe' });
   }
 
+  const trimmedUsername = username.trim();
   const normalizedTrack = track === 'it' ? 'it' : 'nonIT';
   const defaultMaxScore = normalizedTrack === 'it' ? 270 : 260;
   const resolvedMaxScore =
@@ -78,6 +79,13 @@ router.post('/api/progress', async (req, res) => {
   const isCompleted = Boolean(completed);
 
   try {
+    await pool.query(
+      `INSERT INTO users (username)
+       VALUES ($1)
+       ON CONFLICT (username) DO UPDATE SET last_seen_at = NOW()`,
+      [trimmedUsername]
+    );
+
     const result = await pool.query(
       `INSERT INTO user_progress (
          username, track, security_score, best_score, max_score, completed,
@@ -97,7 +105,7 @@ router.post('/api/progress', async (req, res) => {
          completed_at = COALESCE(user_progress.completed_at, EXCLUDED.completed_at)
        RETURNING ${PROGRESS_COLUMNS}`,
       [
-        username.trim(),
+        trimmedUsername,
         normalizedTrack,
         security_score,
         resolvedMaxScore,
@@ -145,6 +153,27 @@ router.get('/api/users', async (req, res) => {
     return res.json(result.rows);
   } catch (error) {
     console.error('GET /api/users error', error);
+    return res.status(500).json({ error: 'Błąd serwera' });
+  }
+});
+
+router.delete('/api/users/:username', async (req, res) => {
+  const username = req.params.username?.trim();
+  if (!username) {
+    return res.status(400).json({ error: 'Brak nazwy użytkownika' });
+  }
+
+  try {
+    const result = await pool.query(
+      'DELETE FROM users WHERE username = $1 RETURNING username',
+      [username]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Użytkownik nie znaleziony' });
+    }
+    return res.json({ deleted: result.rows[0].username });
+  } catch (error) {
+    console.error('DELETE /api/users error', error);
     return res.status(500).json({ error: 'Błąd serwera' });
   }
 });

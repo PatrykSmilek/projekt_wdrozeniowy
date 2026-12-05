@@ -36,7 +36,7 @@ docker compose down
 
 ## Dostęp techniczny do wyników graczy i statystyk
 
-Baza danych przechowuje postęp osobno dla każdej ścieżki (`user_progress`, klucz `username + track`) oraz pełny dziennik wszystkich klikniętych odpowiedzi (`answer_attempts`), na podstawie których widoki SQL wyliczają **skuteczność za pierwszym razem** i **liczbę błędnych prób**.
+Baza danych przechowuje konta graczy w tabeli `users` (z kaskadowym usuwaniem `ON DELETE CASCADE`), postęp osobno dla każdej ścieżki w `user_progress` (klucz `username + track`) oraz pełny dziennik wszystkich klikniętych odpowiedzi w `answer_attempts`, na podstawie których widoki SQL wyliczają **skuteczność za pierwszym razem** i **liczbę błędnych prób**. Usunięcie wiersza w `users` (w Adminerze lub przez `DELETE /api/users/:username`) automatycznie usuwa cały postęp i próby danego gracza.
 
 ### 1. Przez przeglądarkę (Adminer – `http://localhost:8080`)
 - **System:** `PostgreSQL`
@@ -69,7 +69,7 @@ curl "http://localhost:3000/api/summary/adam?track=nonIT"
 
 - **Frontend:** `HTML`, `CSS`, natywne moduły ES (`JavaScript`) bez bundlera oraz `Phaser 3` (tło, animacje postaci w lochu i efekty wizualne).
 - **Backend:** `Node.js` + `Express` obsługujący REST API oraz serwujący statyczny frontend.
-- **Baza danych:** `PostgreSQL 15` z tabelami `user_progress`, `answer_attempts` i widokami analitycznymi `v_player_summary`, `v_question_stats`.
+- **Baza danych:** `PostgreSQL 15` z tabelami `users`, `user_progress`, `answer_attempts` i widokami analitycznymi `v_player_summary`, `v_question_stats`.
 - **Konteneryzacja:** `Docker Compose` (`db` + `app` + `adminer`).
 
 ## Struktura projektu

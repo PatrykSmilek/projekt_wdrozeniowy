@@ -1,3 +1,10 @@
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  last_seen_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS user_progress (
   id SERIAL PRIMARY KEY,
   username TEXT NOT NULL,
@@ -46,6 +53,37 @@ CREATE TABLE IF NOT EXISTS answer_attempts (
 
 CREATE INDEX IF NOT EXISTS answer_attempts_user_track_idx
   ON answer_attempts (username, track, created_at);
+
+INSERT INTO users (username, created_at, last_seen_at)
+SELECT username, MIN(started_at), MAX(updated_at)
+FROM user_progress
+GROUP BY username
+ON CONFLICT (username) DO NOTHING;
+
+INSERT INTO users (username, created_at, last_seen_at)
+SELECT username, MIN(created_at), MAX(created_at)
+FROM answer_attempts
+GROUP BY username
+ON CONFLICT (username) DO NOTHING;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'user_progress_username_fkey'
+  ) THEN
+    ALTER TABLE user_progress
+      ADD CONSTRAINT user_progress_username_fkey
+      FOREIGN KEY (username) REFERENCES users(username) ON DELETE CASCADE;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'answer_attempts_username_fkey'
+  ) THEN
+    ALTER TABLE answer_attempts
+      ADD CONSTRAINT answer_attempts_username_fkey
+      FOREIGN KEY (username) REFERENCES users(username) ON DELETE CASCADE;
+  END IF;
+END $$;
 
 DROP VIEW IF EXISTS v_player_summary;
 CREATE VIEW v_player_summary AS
