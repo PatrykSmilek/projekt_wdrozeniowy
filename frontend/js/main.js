@@ -31,5 +31,9 @@ $('login-form')?.addEventListener('submit', event => {
   game.loginWithName($('login-name').value);
 });
 
-initBackground();
+try {
+  initBackground();
+} catch (err) {
+  console.warn('Tło gry niedostępne:', err);
+}
 game.init();

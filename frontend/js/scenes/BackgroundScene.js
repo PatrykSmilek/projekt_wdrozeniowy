@@ -1,5 +1,7 @@
-// Phaser jest ładowany globalnie z CDN w index.html (brak importu ES).
-export class BackgroundScene extends Phaser.Scene {
+// Phaser jest ładowany globalnie z CDN w index.html; klasa bazowa posiada bezpieczny fallback dla trybu offline/testów.
+const BaseScene = globalThis.Phaser?.Scene || class {};
+
+export class BackgroundScene extends BaseScene {
   constructor(onReady) {
     super({ key: 'BackgroundScene' });
     this.onReady = onReady;
