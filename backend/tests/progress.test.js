@@ -78,6 +78,7 @@ describe('Shadow Access API', () => {
       current_question: 5,
       current_step: 2
     };
+    mockQuery.mockResolvedValueOnce({ rows: [] });
     mockQuery.mockResolvedValueOnce({ rows: [row] });
 
     const response = await request(app)
@@ -96,7 +97,13 @@ describe('Shadow Access API', () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual(row);
-    expect(mockQuery).toHaveBeenCalledWith(
+    expect(mockQuery).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining('INSERT INTO users'),
+      ['adam']
+    );
+    expect(mockQuery).toHaveBeenNthCalledWith(
+      2,
       expect.stringContaining('ON CONFLICT (username, track) DO UPDATE'),
       ['adam', 'nonIT', 260, 260, true, 'screen-good-final', 3, 5, 2]
     );
@@ -118,6 +125,7 @@ describe('Shadow Access API', () => {
       choice: 'A',
       is_correct: false
     };
+    mockQuery.mockResolvedValueOnce({ rows: [] });
     mockQuery.mockResolvedValueOnce({ rows: [created] });
 
     const response = await request(app)
@@ -134,7 +142,13 @@ describe('Shadow Access API', () => {
 
     expect(response.status).toBe(201);
     expect(response.body).toEqual(created);
-    expect(mockQuery).toHaveBeenCalledWith(
+    expect(mockQuery).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining('INSERT INTO users'),
+      ['adam']
+    );
+    expect(mockQuery).toHaveBeenNthCalledWith(
+      2,
       expect.stringContaining('INSERT INTO answer_attempts'),
       ['adam', 'it', 0, 1, 2, 'A', false]
     );
@@ -162,5 +176,20 @@ describe('Shadow Access API', () => {
     const summaryRes = await request(app).get('/api/summary/adam?track=nonIT');
     expect(summaryRes.status).toBe(200);
     expect(summaryRes.body.first_try_correct).toBe(24);
+  });
+
+  it('deletes a user from users table (cascading progress and attempts)', async () => {
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ username: 'adam' }] });
+    const response = await request(app).delete('/api/users/adam');
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ deleted: 'adam' });
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining('DELETE FROM users WHERE username = $1'),
+      ['adam']
+    );
+
+    mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+    const missing = await request(app).delete('/api/users/nieznany');
+    expect(missing.status).toBe(404);
   });
 });
