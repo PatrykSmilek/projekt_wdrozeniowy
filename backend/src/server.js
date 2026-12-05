@@ -4,6 +4,11 @@ const { ensureSchema } = require('./db');
 const port = process.env.PORT || 3000;
 
 async function start() {
+  if (!process.env.DATABASE_URL) {
+    console.error('Brak zmiennej DATABASE_URL. Skopiuj .env.example do .env i ustaw hasło do bazy.');
+    process.exit(1);
+  }
+
   try {
     await ensureSchema();
     app.listen(port, () => {
