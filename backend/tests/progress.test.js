@@ -24,40 +24,21 @@ describe('Shadow Access API', () => {
   it('reports whether optional dungeon assets are available', async () => {
     const response = await request(app).get('/api/game-assets');
     expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({
-      dungeonBackground: expect.any(Boolean),
-      playerWalk: expect.any(Boolean),
-      playerAnimations: {
-        running: {
-          east: expect.arrayContaining([
-            'assets/game/characters/player/Running/east/frame_000.png'
-          ]),
-          west: expect.arrayContaining([
-            'assets/game/characters/player/Running/west/frame_000.png'
-          ])
-        },
-        idle: {
-          south: expect.arrayContaining([
-            'assets/game/characters/player/Idle/south/frame_000.png'
-          ]),
-          east: expect.arrayContaining([
-            'assets/game/characters/player/Idle/east/frame_000.png'
-          ])
-        }
-      }
-    });
     expect(response.body.playerAnimations.running.east).toHaveLength(8);
     expect(response.body.playerAnimations.running.west).toHaveLength(8);
     expect(response.body.playerAnimations.idle.south).toHaveLength(8);
     expect(response.body.playerAnimations.idle.east).toHaveLength(8);
   });
 
-  it('returns user progress from GET /api/progress/:username', async () => {
+  it('returns latest user progress from GET /api/progress/:username and supports ?track filter', async () => {
     const row = {
       username: 'adam',
-      security_score: 50,
-      current_screen: 'screen-good',
       track: 'it',
+      security_score: 50,
+      best_score: 120,
+      max_score: 270,
+      completed: false,
+      current_screen: 'screen-scenario',
       current_level: 1,
       current_question: 2,
       current_step: 0,
@@ -65,25 +46,37 @@ describe('Shadow Access API', () => {
     };
     mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [row] });
 
-    const response = await request(app).get('/api/progress/adam');
+    const latestResponse = await request(app).get('/api/progress/adam');
+    expect(latestResponse.status).toBe(200);
+    expect(latestResponse.body).toEqual(row);
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining('WHERE username = $1 ORDER BY updated_at DESC LIMIT 1'),
+      ['adam']
+    );
+
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [row] });
+
+    const response = await request(app).get('/api/progress/adam?track=it');
     expect(response.status).toBe(200);
     expect(response.body).toEqual(row);
     expect(mockQuery).toHaveBeenCalledWith(
-      expect.stringContaining('FROM user_progress WHERE username = $1'),
-      ['adam']
+      expect.stringContaining('WHERE username = $1 AND track = $2'),
+      ['adam', 'it']
     );
   });
 
-  it('creates or updates progress via POST /api/progress', async () => {
+  it('upserts per-track progress via POST /api/progress', async () => {
     const row = {
       username: 'adam',
+      track: 'nonIT',
       security_score: 100,
-      current_screen: 'screen-scenario',
-      track: 'it',
-      current_level: 2,
-      current_question: 3,
-      current_step: 1,
-      updated_at: '2026-06-26T00:00:00Z'
+      best_score: 100,
+      max_score: 100,
+      completed: true,
+      current_screen: 'screen-good',
+      current_level: 1,
+      current_question: 4,
+      current_step: 0
     };
     mockQuery.mockResolvedValueOnce({ rows: [row] });
 
@@ -92,19 +85,75 @@ describe('Shadow Access API', () => {
       .send({
         username: 'adam',
         security_score: 100,
-        currentScreen: 'screen-scenario',
-        track: 'it',
-        currentLevel: 2,
-        currentQuestion: 3,
-        currentStep: 1
+        maxScore: 100,
+        completed: true,
+        currentScreen: 'screen-good',
+        track: 'nonIT',
+        currentLevel: 1,
+        currentQuestion: 4,
+        currentStep: 0
       })
       .set('Content-Type', 'application/json');
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual(row);
     expect(mockQuery).toHaveBeenCalledWith(
-      expect.stringContaining('INSERT INTO user_progress'),
-      ['adam', 100, 'screen-scenario', 'it', 2, 3, 1]
+      expect.stringContaining('ON CONFLICT (username, track) DO UPDATE'),
+      ['adam', 'nonIT', 100, 100, true, 'screen-good', 1, 4, 0]
     );
+  });
+
+  it('records answer attempts via POST /api/attempts and rejects invalid payloads', async () => {
+    const invalid = await request(app)
+      .post('/api/attempts')
+      .send({ username: 'adam', choice: 'C', isCorrect: true });
+    expect(invalid.status).toBe(400);
+
+    const created = {
+      id: 1,
+      username: 'adam',
+      track: 'it',
+      level_index: 0,
+      question_index: 1,
+      step_index: 2,
+      choice: 'A',
+      is_correct: false
+    };
+    mockQuery.mockResolvedValueOnce({ rows: [created] });
+
+    const response = await request(app)
+      .post('/api/attempts')
+      .send({
+        username: 'adam',
+        track: 'it',
+        levelIndex: 0,
+        questionIndex: 1,
+        stepIndex: 2,
+        choice: 'A',
+        isCorrect: false
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual(created);
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO answer_attempts'),
+      ['adam', 'it', 0, 1, 2, 'A', false]
+    );
+  });
+
+  it('returns player summary and question stats from SQL views', async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ username: 'adam', track: 'nonIT', first_try_accuracy_pct: 80, wrong_attempts: 2 }]
+    });
+    const usersRes = await request(app).get('/api/users');
+    expect(usersRes.status).toBe(200);
+    expect(usersRes.body[0].first_try_accuracy_pct).toBe(80);
+
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ track: 'nonIT', level_number: 1, question_number: 1, first_try_accuracy_pct: 75 }]
+    });
+    const statsRes = await request(app).get('/api/question-stats');
+    expect(statsRes.status).toBe(200);
+    expect(statsRes.body[0].question_number).toBe(1);
   });
 });

@@ -4,16 +4,16 @@ services:
     container_name: shadow_access_db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: shadow
-      POSTGRES_PASSWORD: shadowpass
-      POSTGRES_DB: shadow_access
+      POSTGRES_USER: ${POSTGRES_USER:-shadow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shadowpass}
+      POSTGRES_DB: ${POSTGRES_DB:-shadow_access}
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U shadow -d shadow_access']
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER:-shadow} -d $${POSTGRES_DB:-shadow_access}']
       interval: 3s
       timeout: 3s
       retries: 10
@@ -28,10 +28,22 @@ services:
       db:
         condition: service_healthy
     ports:
-      - '3000:3000'
+      - '${APP_PORT:-3000}:3000'
     environment:
-      DATABASE_URL: postgres://shadow:shadowpass@db:5432/shadow_access
+      DATABASE_URL: postgres://${POSTGRES_USER:-shadow}:${POSTGRES_PASSWORD:-shadowpass}@db:5432/${POSTGRES_DB:-shadow_access}
       PORT: '3000'
+
+  adminer:
+    image: adminer:4
+    container_name: shadow_access_adminer
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${ADMINER_PORT:-8080}:8080'
+    environment:
+      ADMINER_DEFAULT_SERVER: db
 
 volumes:
   db_data:

@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const { createAssetsRouter } = require('./routes/assets');
 const progressRouter = require('./routes/progress');
+const attemptsRouter = require('./routes/attempts');
 
 const app = express();
 app.use(cors());
@@ -26,5 +27,6 @@ app.get('/api/health', (req, res) => {
 
 app.use(createAssetsRouter(staticRoot));
 app.use(progressRouter);
+app.use(attemptsRouter);
 
 module.exports = app;

@@ -27,9 +27,10 @@ export function clearLocalProgress() {
   }
 }
 
-export async function fetchRemoteProgress(username) {
+export async function fetchRemoteProgress(username, track) {
   try {
-    const response = await fetch(`${API_BASE}/progress/${encodeURIComponent(username)}`);
+    const query = track ? `?track=${encodeURIComponent(track)}` : '';
+    const response = await fetch(`${API_BASE}/progress/${encodeURIComponent(username)}${query}`);
     if (!response.ok) return null;
     return await response.json();
   } catch (err) {
@@ -47,6 +48,8 @@ export async function saveRemoteProgress(snapshot) {
       body: JSON.stringify({
         username: snapshot.username,
         security_score: snapshot.score,
+        maxScore: snapshot.maxScore,
+        completed: Boolean(snapshot.completed),
         currentScreen: snapshot.screen,
         track: snapshot.track,
         currentLevel: snapshot.level,
@@ -57,6 +60,21 @@ export async function saveRemoteProgress(snapshot) {
     return response.ok;
   } catch (err) {
     console.warn('Nie udało się zapisać postępu w API:', err);
+    return false;
+  }
+}
+
+export async function recordAttempt(attempt) {
+  if (!attempt.username) return false;
+  try {
+    const response = await fetch(`${API_BASE}/attempts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(attempt)
+    });
+    return response.ok;
+  } catch (err) {
+    console.warn('Nie udało się zapisać próby w API:', err);
     return false;
   }
 }

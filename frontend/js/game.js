@@ -14,7 +14,8 @@ import {
   saveLocalProgress,
   clearLocalProgress,
   fetchRemoteProgress,
-  saveRemoteProgress
+  saveRemoteProgress,
+  recordAttempt
 } from './api.js';
 import { background } from './background.js';
 import {
@@ -70,26 +71,67 @@ function applyLevelHeader(lvl) {
   icon.innerHTML = lvl.iconHTML;
 }
 
-export function chooseTrack(track) {
-  state.track = track === 'it' ? 'it' : 'nonIT';
+export async function chooseTrack(track) {
+  const normalizedTrack = track === 'it' ? 'it' : 'nonIT';
+  state.track = normalizedTrack;
   state.level = 0;
   state.question = 0;
   state.step = 0;
+  state.completed = false;
   resetScore();
 
-  renderModuleSelection();
+  let resumableSnapshot = null;
+  if (state.username) {
+    const remote = await fetchRemoteProgress(state.username, normalizedTrack);
+    if (state.track !== normalizedTrack) return;
+    if (remote) {
+      applySnapshot(remote);
+      refreshScore();
+      background.updateProgress(state.score, getMaxScore());
+      const savedScreen = remote.screen || remote.current_screen;
+      if (savedScreen && savedScreen !== 'screen-path' && savedScreen !== 'screen-modules') {
+        resumableSnapshot = remote;
+      }
+    }
+  }
+
+  renderModuleSelection(resumableSnapshot);
   show('btn-path-home');
   navigateToScreen('screen-modules');
-  persistProgress();
+  saveLocalProgress(createSnapshot());
 }
 
-function renderModuleSelection() {
+function resumeTrackProgress(snapshot) {
+  applySnapshot(snapshot);
+  restoreViewFromState();
+  saveLocalProgress(createSnapshot());
+}
+
+function renderModuleSelection(resumableSnapshot = null) {
   const list = $('module-list');
   const track = getActiveTrack();
 
   $('module-track-description').textContent =
     `Ścieżka ${track.name} · wybierz moduł, od którego chcesz zacząć.`;
   list.replaceChildren();
+
+  if (resumableSnapshot) {
+    const savedLevel = getActiveLevel();
+    const resumeButton = document.createElement('button');
+    const resumeTitle = document.createElement('span');
+    const resumeDetails = document.createElement('span');
+
+    resumeButton.type = 'button';
+    resumeButton.className = 'module-choice module-choice-resume';
+    resumeTitle.className = 'module-choice-title';
+    resumeTitle.textContent = 'Kontynuuj zapisany postęp \u2192';
+    resumeDetails.className = 'module-choice-details';
+    resumeDetails.textContent =
+      `${savedLevel.label} · Scenariusz ${state.question + 1} / ${savedLevel.questions.length} · Wynik: ${state.score} / ${getMaxScore()} pkt`;
+    resumeButton.append(resumeTitle, resumeDetails);
+    resumeButton.addEventListener('click', () => resumeTrackProgress(resumableSnapshot));
+    list.appendChild(resumeButton);
+  }
 
   track.levels.forEach((level, index) => {
     const moduleButton = document.createElement('button');
@@ -111,6 +153,7 @@ function renderModuleSelection() {
 function startModule(levelIndex) {
   state.question = 0;
   state.step = 0;
+  state.completed = false;
   resetScore();
 
   loadLevel(levelIndex);
@@ -120,7 +163,7 @@ function startModule(levelIndex) {
 export function returnToPathSelection() {
   hide('btn-path-home');
   navigateToScreen('screen-path');
-  persistProgress();
+  saveLocalProgress(createSnapshot());
 }
 
 function loadLevel(levelIndex) {
@@ -180,7 +223,19 @@ export function toggleClue() {
 }
 
 export function answer(choice) {
-  if (choice === getActiveDecision().correctBtn) {
+  const isCorrect = choice === getActiveDecision().correctBtn;
+  if (state.username) {
+    recordAttempt({
+      username: state.username,
+      track: state.track,
+      levelIndex: state.level,
+      questionIndex: state.question,
+      stepIndex: state.step,
+      choice,
+      isCorrect
+    });
+  }
+  if (isCorrect) {
     handleGoodChoice();
   } else {
     handleBadChoice();
@@ -250,6 +305,9 @@ function showLevelCompletion() {
   const lvl = getActiveLevel();
   const isLastLevel = state.level === getActiveTrack().levels.length - 1;
   const maxScore = getMaxScore();
+  if (isLastLevel) {
+    state.completed = true;
+  }
 
   hide('good-next-section', 'multi-step-summary-section');
   show('good-final-section');
@@ -311,6 +369,7 @@ export function retryQuestion() {
 
 export function resetGame() {
   state.score = 0;
+  state.completed = false;
   state.track = 'nonIT';
   state.level = 0;
   state.question = 0;
@@ -319,7 +378,7 @@ export function resetGame() {
   background.updateProgress(0, getMaxScore());
   hide('btn-path-home');
   navigateToScreen('screen-path');
-  persistProgress();
+  saveLocalProgress(createSnapshot());
 }
 
 function restoreViewFromState() {
@@ -386,7 +445,10 @@ export async function loginWithName(rawName) {
   updateUserHeader(username);
   closeLoginModal();
 
-  const remote = await fetchRemoteProgress(username);
+  const preferredTrack = state.screen !== 'screen-path' ? state.track : undefined;
+  const remote =
+    (preferredTrack && (await fetchRemoteProgress(username, preferredTrack))) ||
+    (await fetchRemoteProgress(username));
   if (remote) {
     applySnapshot(remote);
     restoreViewFromState();
@@ -409,7 +471,10 @@ export async function loadProgressManual() {
     openLoginModal();
     return;
   }
-  const remote = await fetchRemoteProgress(state.username);
+  const trackFilter = state.screen !== 'screen-path' ? state.track : undefined;
+  const remote =
+    (trackFilter && (await fetchRemoteProgress(state.username, trackFilter))) ||
+    (await fetchRemoteProgress(state.username));
   if (remote) {
     applySnapshot(remote);
     restoreViewFromState();
@@ -452,7 +517,10 @@ export async function init() {
   if (local?.username) {
     state.username = local.username;
     updateUserHeader(state.username);
-    const remote = await fetchRemoteProgress(state.username);
+    const localTrack = local.screen && local.screen !== 'screen-path' ? local.track : undefined;
+    const remote = localTrack
+      ? await fetchRemoteProgress(state.username, localTrack)
+      : await fetchRemoteProgress(state.username);
     applySnapshot(remote || local);
     restoreViewFromState();
     saveLocalProgress(createSnapshot());

@@ -4,6 +4,7 @@ export const state = {
   username: null,
   guest: false,
   score: 0,
+  completed: false,
   track: 'nonIT',
   level: 0,
   question: 0,
@@ -41,6 +42,8 @@ export function createSnapshot() {
     username: state.username,
     guest: state.guest,
     score: state.score,
+    maxScore: getMaxScore(),
+    completed: state.completed,
     track: state.track,
     level: state.level,
     question: state.question,
@@ -71,5 +74,6 @@ export function applySnapshot(raw) {
   const rawScore = raw.score ?? raw.security_score ?? 0;
   state.score = Math.max(0, Math.min(Number(rawScore) || 0, getMaxScore()));
 
+  state.completed = Boolean(raw.completed);
   state.screen = raw.screen || raw.current_screen || 'screen-path';
 }
