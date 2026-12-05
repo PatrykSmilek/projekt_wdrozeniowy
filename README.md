@@ -111,7 +111,8 @@ projekt_wdrozeniowy/
    │     ├─ progress.js
    │     └─ attempts.js
    └─ tests/
-      └─ progress.test.js
+      ├─ progress.test.js
+      └─ frontend.test.js
 ```
 
 ## Testy automatyczne
