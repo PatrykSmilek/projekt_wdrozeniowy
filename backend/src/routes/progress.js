@@ -1,7 +1,24 @@
 const express = require('express');
 const { pool } = require('../db');
+const { requireAdmin } = require('../middleware/adminAuth');
 
 const router = express.Router();
+
+const MAX_USERNAME_LENGTH = 40;
+const MAX_ALLOWED_SCORE = 10000;
+
+const VALID_TRACKS = new Set(['nonIT', 'it']);
+const VALID_SCREENS = new Set([
+  'screen-path',
+  'screen-modules',
+  'screen-modules-complete',
+  'screen-scenario',
+  'screen-bad',
+  'screen-good',
+  'screen-good-summary',
+  'screen-good-final',
+  'screen-complete'
+]);
 
 const PROGRESS_COLUMNS = [
   'username',
@@ -19,18 +36,28 @@ const PROGRESS_COLUMNS = [
   'completed_at'
 ].join(', ');
 
+function normalizeUsername(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_USERNAME_LENGTH) return null;
+  return trimmed;
+}
+
 function toNonNegativeInt(value) {
   return Number.isInteger(value) && value >= 0 ? value : 0;
 }
 
 router.get('/api/progress/:username', async (req, res) => {
-  const username = req.params.username?.trim();
+  const username = normalizeUsername(req.params.username);
   if (!username) {
-    return res.status(400).json({ error: 'Brak nazwy użytkownika' });
+    return res.status(400).json({ error: 'Nieprawidłowa nazwa użytkownika' });
   }
 
   const trackQuery = req.query.track;
-  const hasTrackFilter = trackQuery === 'it' || trackQuery === 'nonIT';
+  if (trackQuery !== undefined && !VALID_TRACKS.has(trackQuery)) {
+    return res.status(400).json({ error: 'Nieprawidłowa ścieżka' });
+  }
+  const hasTrackFilter = trackQuery !== undefined;
 
   try {
     const result = hasTrackFilter
@@ -65,17 +92,24 @@ router.post('/api/progress', async (req, res) => {
     currentLevel,
     currentQuestion,
     currentStep
-  } = req.body;
+  } = req.body || {};
 
-  if (!username || !username.trim() || typeof security_score !== 'number' || !currentScreen) {
+  const trimmedUsername = normalizeUsername(username);
+  const validScore =
+    Number.isInteger(security_score) && security_score >= 0 && security_score <= MAX_ALLOWED_SCORE;
+  const validScreen = typeof currentScreen === 'string' && VALID_SCREENS.has(currentScreen);
+  const validTrack = track === undefined || VALID_TRACKS.has(track);
+
+  if (!trimmedUsername || !validScore || !validScreen || !validTrack) {
     return res.status(400).json({ error: 'Nieprawidłowe dane wejściowe' });
   }
 
-  const trimmedUsername = username.trim();
   const normalizedTrack = track === 'it' ? 'it' : 'nonIT';
   const defaultMaxScore = normalizedTrack === 'it' ? 270 : 260;
   const resolvedMaxScore =
-    Number.isInteger(maxScore) && maxScore > 0 ? maxScore : defaultMaxScore;
+    Number.isInteger(maxScore) && maxScore > 0 && maxScore <= MAX_ALLOWED_SCORE
+      ? maxScore
+      : defaultMaxScore;
   const isCompleted = Boolean(completed);
 
   try {
@@ -125,12 +159,16 @@ router.post('/api/progress', async (req, res) => {
 });
 
 router.get('/api/summary/:username', async (req, res) => {
-  const username = req.params.username?.trim();
+  const username = normalizeUsername(req.params.username);
   if (!username) {
-    return res.status(400).json({ error: 'Brak nazwy użytkownika' });
+    return res.status(400).json({ error: 'Nieprawidłowa nazwa użytkownika' });
   }
 
-  const normalizedTrack = req.query.track === 'it' ? 'it' : 'nonIT';
+  const trackQuery = req.query.track;
+  if (trackQuery !== undefined && !VALID_TRACKS.has(trackQuery)) {
+    return res.status(400).json({ error: 'Nieprawidłowa ścieżka' });
+  }
+  const normalizedTrack = trackQuery === 'it' ? 'it' : 'nonIT';
 
   try {
     const result = await pool.query(
@@ -147,7 +185,7 @@ router.get('/api/summary/:username', async (req, res) => {
   }
 });
 
-router.get('/api/users', async (req, res) => {
+router.get('/api/users', requireAdmin, async (req, res) => {
   try {
     const result = await pool.query('SELECT * FROM v_player_summary LIMIT 100');
     return res.json(result.rows);
@@ -157,10 +195,10 @@ router.get('/api/users', async (req, res) => {
   }
 });
 
-router.delete('/api/users/:username', async (req, res) => {
-  const username = req.params.username?.trim();
+router.delete('/api/users/:username', requireAdmin, async (req, res) => {
+  const username = normalizeUsername(req.params.username);
   if (!username) {
-    return res.status(400).json({ error: 'Brak nazwy użytkownika' });
+    return res.status(400).json({ error: 'Nieprawidłowa nazwa użytkownika' });
   }
 
   try {

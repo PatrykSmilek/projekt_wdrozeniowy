@@ -7,8 +7,11 @@ const progressRouter = require('./routes/progress');
 const attemptsRouter = require('./routes/attempts');
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map(origin => origin.trim()).filter(Boolean)
+  : false;
+app.use(cors({ origin: allowedOrigins }));
+app.use(express.json({ limit: '16kb' }));
 
 const rootDir = path.resolve(__dirname, '..', '..');
 const publicRoot = path.join(rootDir, 'public');

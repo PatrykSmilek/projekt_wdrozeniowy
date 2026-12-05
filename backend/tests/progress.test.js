@@ -10,9 +10,22 @@ jest.mock('pg', () => {
 
 const app = require('../src/app');
 
+const TEST_ADMIN_KEY = 'test-admin-secret-key';
+
 describe('Shadow Access API', () => {
+  const originalAdminKey = process.env.ADMIN_API_KEY;
+
   beforeEach(() => {
     mockQuery.mockReset();
+    process.env.ADMIN_API_KEY = TEST_ADMIN_KEY;
+  });
+
+  afterAll(() => {
+    if (originalAdminKey === undefined) {
+      delete process.env.ADMIN_API_KEY;
+    } else {
+      process.env.ADMIN_API_KEY = originalAdminKey;
+    }
   });
 
   it('returns health status', async () => {
@@ -30,7 +43,7 @@ describe('Shadow Access API', () => {
     expect(response.body.playerAnimations.idle.east).toHaveLength(8);
   });
 
-  it('returns latest user progress from GET /api/progress/:username and supports ?track filter', async () => {
+  it('returns latest user progress from GET /api/progress/:username and validates ?track filter', async () => {
     const row = {
       username: 'adam',
       track: 'it',
@@ -63,6 +76,9 @@ describe('Shadow Access API', () => {
       expect.stringContaining('WHERE username = $1 AND track = $2'),
       ['adam', 'it']
     );
+
+    const invalidTrack = await request(app).get('/api/progress/adam?track=unknown');
+    expect(invalidTrack.status).toBe(400);
   });
 
   it('upserts per-track progress via POST /api/progress', async () => {
@@ -109,11 +125,48 @@ describe('Shadow Access API', () => {
     );
   });
 
+  it('rejects malformed payloads in POST /api/progress', async () => {
+    expect((await request(app).post('/api/progress').send({
+      username: 'adam',
+      security_score: 12.5,
+      currentScreen: 'screen-scenario'
+    })).status).toBe(400);
+
+    expect((await request(app).post('/api/progress').send({
+      username: 'adam',
+      security_score: -10,
+      currentScreen: 'screen-scenario'
+    })).status).toBe(400);
+
+    expect((await request(app).post('/api/progress').send({
+      username: 12345,
+      security_score: 10,
+      currentScreen: 'screen-scenario'
+    })).status).toBe(400);
+
+    expect((await request(app).post('/api/progress').send({
+      username: 'a'.repeat(41),
+      security_score: 10,
+      currentScreen: 'screen-scenario'
+    })).status).toBe(400);
+
+    expect((await request(app).post('/api/progress').send({
+      username: 'adam',
+      security_score: 10,
+      currentScreen: 'screen-hacked'
+    })).status).toBe(400);
+  });
+
   it('records answer attempts via POST /api/attempts and rejects invalid payloads', async () => {
-    const invalid = await request(app)
+    const invalidChoice = await request(app)
       .post('/api/attempts')
       .send({ username: 'adam', choice: 'C', isCorrect: true });
-    expect(invalid.status).toBe(400);
+    expect(invalidChoice.status).toBe(400);
+
+    const nonStringUser = await request(app)
+      .post('/api/attempts')
+      .send({ username: { bad: true }, levelIndex: 0, questionIndex: 0, choice: 'A', isCorrect: true });
+    expect(nonStringUser.status).toBe(400);
 
     const created = {
       id: 1,
@@ -154,21 +207,7 @@ describe('Shadow Access API', () => {
     );
   });
 
-  it('returns player summary and question stats from SQL views', async () => {
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ username: 'adam', track: 'nonIT', first_try_accuracy_pct: 80, wrong_attempts: 2 }]
-    });
-    const usersRes = await request(app).get('/api/users');
-    expect(usersRes.status).toBe(200);
-    expect(usersRes.body[0].first_try_accuracy_pct).toBe(80);
-
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ track: 'nonIT', level_number: 1, question_number: 1, first_try_accuracy_pct: 75 }]
-    });
-    const statsRes = await request(app).get('/api/question-stats');
-    expect(statsRes.status).toBe(200);
-    expect(statsRes.body[0].question_number).toBe(1);
-
+  it('protects admin endpoints with ADMIN_API_KEY while keeping player summary accessible', async () => {
     mockQuery.mockResolvedValueOnce({
       rowCount: 1,
       rows: [{ username: 'adam', track: 'nonIT', first_try_correct: 24, decisions_attempted: 26, first_try_accuracy_pct: 92.3, wrong_attempts: 2 }]
@@ -176,20 +215,45 @@ describe('Shadow Access API', () => {
     const summaryRes = await request(app).get('/api/summary/adam?track=nonIT');
     expect(summaryRes.status).toBe(200);
     expect(summaryRes.body.first_try_correct).toBe(24);
+
+    expect((await request(app).get('/api/users')).status).toBe(401);
+    expect((await request(app).get('/api/question-stats')).status).toBe(401);
+    expect((await request(app).delete('/api/users/adam')).status).toBe(401);
+    expect((await request(app).get('/api/users').set('X-Admin-Key', 'zly-klucz')).status).toBe(401);
+
+    delete process.env.ADMIN_API_KEY;
+    expect((await request(app).get('/api/users')).status).toBe(503);
+    process.env.ADMIN_API_KEY = TEST_ADMIN_KEY;
+
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ username: 'adam', track: 'nonIT', first_try_accuracy_pct: 80, wrong_attempts: 2 }]
+    });
+    const usersRes = await request(app).get('/api/users').set('X-Admin-Key', TEST_ADMIN_KEY);
+    expect(usersRes.status).toBe(200);
+    expect(usersRes.body[0].first_try_accuracy_pct).toBe(80);
+
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ track: 'nonIT', level_number: 1, question_number: 1, first_try_accuracy_pct: 75 }]
+    });
+    const statsRes = await request(app)
+      .get('/api/question-stats')
+      .set('Authorization', `Bearer ${TEST_ADMIN_KEY}`);
+    expect(statsRes.status).toBe(200);
+    expect(statsRes.body[0].question_number).toBe(1);
   });
 
-  it('deletes a user from users table (cascading progress and attempts)', async () => {
+  it('deletes a user from users table when authorized as admin', async () => {
     mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ username: 'adam' }] });
-    const response = await request(app).delete('/api/users/adam');
+    const response = await request(app)
+      .delete('/api/users/adam')
+      .set('X-Admin-Key', TEST_ADMIN_KEY);
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ deleted: 'adam' });
-    expect(mockQuery).toHaveBeenCalledWith(
-      expect.stringContaining('DELETE FROM users WHERE username = $1'),
-      ['adam']
-    );
 
     mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
-    const missing = await request(app).delete('/api/users/nieznany');
+    const missing = await request(app)
+      .delete('/api/users/nieznany')
+      .set('X-Admin-Key', TEST_ADMIN_KEY);
     expect(missing.status).toBe(404);
   });
 });

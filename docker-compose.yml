@@ -31,6 +31,8 @@ services:
       - '${APP_PORT:-3000}:3000'
     environment:
       DATABASE_URL: 'postgres://${POSTGRES_USER:-shadow}:${POSTGRES_PASSWORD:?Ustaw POSTGRES_PASSWORD w pliku .env}@db:5432/${POSTGRES_DB:-shadow_access}'
+      ADMIN_API_KEY: '${ADMIN_API_KEY:-}'
+      CORS_ORIGIN: '${CORS_ORIGIN:-}'
       PORT: '3000'
 
   adminer:
