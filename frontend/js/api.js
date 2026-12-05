@@ -52,23 +52,27 @@ export async function fetchPlayerSummary(username, track) {
   }
 }
 
-export async function saveRemoteProgress(snapshot) {
+export async function saveRemoteProgress(snapshot, { resetRun = false } = {}) {
   if (!snapshot.username) return false;
   try {
+    const payload = {
+      username: snapshot.username,
+      security_score: snapshot.score,
+      maxScore: snapshot.maxScore,
+      completed: Boolean(snapshot.completed),
+      currentScreen: snapshot.screen,
+      track: snapshot.track,
+      currentLevel: snapshot.level,
+      currentQuestion: snapshot.question,
+      currentStep: snapshot.step
+    };
+    if (resetRun) {
+      payload.resetRun = true;
+    }
     const response = await fetch(`${API_BASE}/progress`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        username: snapshot.username,
-        security_score: snapshot.score,
-        maxScore: snapshot.maxScore,
-        completed: Boolean(snapshot.completed),
-        currentScreen: snapshot.screen,
-        track: snapshot.track,
-        currentLevel: snapshot.level,
-        currentQuestion: snapshot.question,
-        currentStep: snapshot.step
-      })
+      body: JSON.stringify(payload)
     });
     return response.ok;
   } catch (err) {

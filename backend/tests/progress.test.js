@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const request = require('supertest');
 
 const mockQuery = jest.fn();
@@ -47,6 +49,7 @@ describe('Shadow Access API', () => {
     const row = {
       username: 'adam',
       track: 'it',
+      run_number: 1,
       security_score: 50,
       best_score: 120,
       max_score: 270,
@@ -81,18 +84,19 @@ describe('Shadow Access API', () => {
     expect(invalidTrack.status).toBe(400);
   });
 
-  it('upserts per-track progress via POST /api/progress', async () => {
+  it('upserts per-track progress via POST /api/progress and supports resetRun', async () => {
     const row = {
       username: 'adam',
       track: 'nonIT',
-      security_score: 260,
+      run_number: 2,
+      security_score: 0,
       best_score: 260,
       max_score: 260,
       completed: true,
-      current_screen: 'screen-good-final',
-      current_level: 3,
-      current_question: 5,
-      current_step: 2
+      current_screen: 'screen-modules',
+      current_level: 0,
+      current_question: 0,
+      current_step: 0
     };
     mockQuery.mockResolvedValueOnce({ rows: [] });
     mockQuery.mockResolvedValueOnce({ rows: [row] });
@@ -101,13 +105,14 @@ describe('Shadow Access API', () => {
       .post('/api/progress')
       .send({
         username: 'adam',
-        security_score: 260,
-        completed: true,
-        currentScreen: 'screen-good-final',
+        security_score: 0,
+        completed: false,
+        currentScreen: 'screen-modules',
         track: 'nonIT',
-        currentLevel: 3,
-        currentQuestion: 5,
-        currentStep: 2
+        currentLevel: 0,
+        currentQuestion: 0,
+        currentStep: 0,
+        resetRun: true
       })
       .set('Content-Type', 'application/json');
 
@@ -121,43 +126,48 @@ describe('Shadow Access API', () => {
     expect(mockQuery).toHaveBeenNthCalledWith(
       2,
       expect.stringContaining('ON CONFLICT (username, track) DO UPDATE'),
-      ['adam', 'nonIT', 260, 260, true, 'screen-good-final', 3, 5, 2]
+      ['adam', 'nonIT', 0, 260, false, 'screen-modules', 0, 0, 0, true]
     );
   });
 
   it('rejects malformed payloads in POST /api/progress', async () => {
-    expect((await request(app).post('/api/progress').send({
+    const floatScore = await request(app).post('/api/progress').send({
       username: 'adam',
       security_score: 12.5,
       currentScreen: 'screen-scenario'
-    })).status).toBe(400);
+    });
+    expect(floatScore.status).toBe(400);
 
-    expect((await request(app).post('/api/progress').send({
+    const negativeScore = await request(app).post('/api/progress').send({
       username: 'adam',
       security_score: -10,
       currentScreen: 'screen-scenario'
-    })).status).toBe(400);
+    });
+    expect(negativeScore.status).toBe(400);
 
-    expect((await request(app).post('/api/progress').send({
+    const nonStringUsername = await request(app).post('/api/progress').send({
       username: 12345,
       security_score: 10,
       currentScreen: 'screen-scenario'
-    })).status).toBe(400);
+    });
+    expect(nonStringUsername.status).toBe(400);
 
-    expect((await request(app).post('/api/progress').send({
+    const tooLongUsername = await request(app).post('/api/progress').send({
       username: 'a'.repeat(41),
       security_score: 10,
       currentScreen: 'screen-scenario'
-    })).status).toBe(400);
+    });
+    expect(tooLongUsername.status).toBe(400);
 
-    expect((await request(app).post('/api/progress').send({
+    const invalidScreen = await request(app).post('/api/progress').send({
       username: 'adam',
       security_score: 10,
       currentScreen: 'screen-hacked'
-    })).status).toBe(400);
+    });
+    expect(invalidScreen.status).toBe(400);
   });
 
-  it('records answer attempts via POST /api/attempts and rejects invalid payloads', async () => {
+  it('records answer attempts via POST /api/attempts with current run_number and rejects invalid payloads', async () => {
     const invalidChoice = await request(app)
       .post('/api/attempts')
       .send({ username: 'adam', choice: 'C', isCorrect: true });
@@ -172,6 +182,7 @@ describe('Shadow Access API', () => {
       id: 1,
       username: 'adam',
       track: 'it',
+      run_number: 2,
       level_index: 0,
       question_index: 1,
       step_index: 2,
@@ -202,7 +213,7 @@ describe('Shadow Access API', () => {
     );
     expect(mockQuery).toHaveBeenNthCalledWith(
       2,
-      expect.stringContaining('INSERT INTO answer_attempts'),
+      expect.stringContaining('SELECT run_number FROM user_progress'),
       ['adam', 'it', 0, 1, 2, 'A', false]
     );
   });
@@ -210,25 +221,34 @@ describe('Shadow Access API', () => {
   it('protects admin endpoints with ADMIN_API_KEY while keeping player summary accessible', async () => {
     mockQuery.mockResolvedValueOnce({
       rowCount: 1,
-      rows: [{ username: 'adam', track: 'nonIT', first_try_correct: 24, decisions_attempted: 26, first_try_accuracy_pct: 92.3, wrong_attempts: 2 }]
+      rows: [{ username: 'adam', track: 'nonIT', run_number: 1, first_try_correct: 24, decisions_attempted: 26, first_try_accuracy_pct: 92.3, wrong_attempts: 2 }]
     });
     const summaryRes = await request(app).get('/api/summary/adam?track=nonIT');
     expect(summaryRes.status).toBe(200);
     expect(summaryRes.body.first_try_correct).toBe(24);
 
+    // Brak klucza -> 401
     expect((await request(app).get('/api/users')).status).toBe(401);
     expect((await request(app).get('/api/question-stats')).status).toBe(401);
     expect((await request(app).delete('/api/users/adam')).status).toBe(401);
-    expect((await request(app).get('/api/users').set('X-Admin-Key', 'zly-klucz')).status).toBe(401);
 
+    // Błędny klucz -> 401
+    expect(
+      (await request(app).get('/api/users').set('X-Admin-Key', 'zly-klucz')).status
+    ).toBe(401);
+
+    // Brak skonfigurowanego ADMIN_API_KEY na serwerze -> 503
     delete process.env.ADMIN_API_KEY;
     expect((await request(app).get('/api/users')).status).toBe(503);
     process.env.ADMIN_API_KEY = TEST_ADMIN_KEY;
 
+    // Poprawny klucz (X-Admin-Key oraz Bearer) -> 200
     mockQuery.mockResolvedValueOnce({
       rows: [{ username: 'adam', track: 'nonIT', first_try_accuracy_pct: 80, wrong_attempts: 2 }]
     });
-    const usersRes = await request(app).get('/api/users').set('X-Admin-Key', TEST_ADMIN_KEY);
+    const usersRes = await request(app)
+      .get('/api/users')
+      .set('X-Admin-Key', TEST_ADMIN_KEY);
     expect(usersRes.status).toBe(200);
     expect(usersRes.body[0].first_try_accuracy_pct).toBe(80);
 
@@ -249,11 +269,25 @@ describe('Shadow Access API', () => {
       .set('X-Admin-Key', TEST_ADMIN_KEY);
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ deleted: 'adam' });
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining('DELETE FROM users WHERE username = $1'),
+      ['adam']
+    );
 
     mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
     const missing = await request(app)
       .delete('/api/users/nieznany')
       .set('X-Admin-Key', TEST_ADMIN_KEY);
     expect(missing.status).toBe(404);
+  });
+
+  it('defines run-aware views and cascading foreign keys in init.sql', () => {
+    const sqlPath = path.join(__dirname, '..', 'db', 'init.sql');
+    const sql = fs.readFileSync(sqlPath, 'utf8');
+
+    expect(sql).toContain('REFERENCES users(username) ON DELETE CASCADE');
+    expect(sql).toContain('run_number INTEGER NOT NULL DEFAULT 1');
+    expect(sql).toContain('ON d.username = p.username AND d.track = p.track AND d.run_number = p.run_number');
+    expect(sql).toContain('CREATE VIEW v_question_stats AS');
   });
 });

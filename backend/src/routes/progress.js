@@ -23,6 +23,7 @@ const VALID_SCREENS = new Set([
 const PROGRESS_COLUMNS = [
   'username',
   'track',
+  'run_number',
   'security_score',
   'best_score',
   'max_score',
@@ -91,7 +92,8 @@ router.post('/api/progress', async (req, res) => {
     track,
     currentLevel,
     currentQuestion,
-    currentStep
+    currentStep,
+    resetRun
   } = req.body || {};
 
   const trimmedUsername = normalizeUsername(username);
@@ -111,6 +113,7 @@ router.post('/api/progress', async (req, res) => {
       ? maxScore
       : defaultMaxScore;
   const isCompleted = Boolean(completed);
+  const isResetRun = Boolean(resetRun);
 
   try {
     await pool.query(
@@ -127,6 +130,7 @@ router.post('/api/progress', async (req, res) => {
        )
        VALUES ($1, $2, $3, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $5 THEN NOW() ELSE NULL END)
        ON CONFLICT (username, track) DO UPDATE SET
+         run_number = CASE WHEN $10 THEN user_progress.run_number + 1 ELSE user_progress.run_number END,
          security_score = EXCLUDED.security_score,
          best_score = GREATEST(user_progress.best_score, EXCLUDED.best_score),
          max_score = EXCLUDED.max_score,
@@ -135,6 +139,7 @@ router.post('/api/progress', async (req, res) => {
          current_level = EXCLUDED.current_level,
          current_question = EXCLUDED.current_question,
          current_step = EXCLUDED.current_step,
+         started_at = CASE WHEN $10 THEN NOW() ELSE user_progress.started_at END,
          updated_at = NOW(),
          completed_at = COALESCE(user_progress.completed_at, EXCLUDED.completed_at)
        RETURNING ${PROGRESS_COLUMNS}`,
@@ -147,7 +152,8 @@ router.post('/api/progress', async (req, res) => {
         currentScreen,
         toNonNegativeInt(currentLevel),
         toNonNegativeInt(currentQuestion),
-        toNonNegativeInt(currentStep)
+        toNonNegativeInt(currentStep),
+        isResetRun
       ]
     );
 

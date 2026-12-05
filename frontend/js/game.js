@@ -46,12 +46,12 @@ function navigateToScreen(screenId, persistedId = screenId) {
   showScreen(screenId);
 }
 
-async function persistProgress({ silent = true } = {}) {
+async function persistProgress({ silent = true, resetRun = false } = {}) {
   const snapshot = createSnapshot();
   saveLocalProgress(snapshot);
 
   if (state.username) {
-    const savedRemotely = await saveRemoteProgress(snapshot);
+    const savedRemotely = await saveRemoteProgress(snapshot, { resetRun });
     if (!silent) {
       showToast(savedRemotely ? 'Zapisano postęp w bazie danych.' : 'Zapisano postęp lokalnie (tryb offline).');
     }
@@ -260,7 +260,7 @@ export function restartCurrentTrack() {
   renderModuleSelection(false);
   show('btn-path-home');
   navigateToScreen('screen-modules');
-  persistProgress();
+  persistProgress({ resetRun: true });
 }
 
 export function returnToPathSelection() {
@@ -296,11 +296,14 @@ function loadQuestion(questionIndex) {
 }
 
 let activeCorrectChoice = 'A';
+let activeChoiceMap = { A: 'A', B: 'B' };
+let lastAttemptPromise = Promise.resolve();
 
 function renderDecisionChoices(decision) {
   const swapped = Math.random() < 0.5;
   const optionAText = formatPolishText(swapped ? decision.btnB : decision.btnA);
   const optionBText = formatPolishText(swapped ? decision.btnA : decision.btnB);
+  activeChoiceMap = swapped ? { A: 'B', B: 'A' } : { A: 'A', B: 'B' };
   activeCorrectChoice = swapped
     ? (decision.correctBtn === 'A' ? 'B' : 'A')
     : decision.correctBtn;
@@ -330,15 +333,16 @@ function renderQuestion() {
 }
 
 export function answer(choice) {
+  const canonicalChoice = activeChoiceMap[choice] || choice;
   const isCorrect = choice === activeCorrectChoice;
   if (state.username) {
-    recordAttempt({
+    lastAttemptPromise = recordAttempt({
       username: state.username,
       track: state.track,
       levelIndex: state.level,
       questionIndex: state.question,
       stepIndex: state.step,
-      choice,
+      choice: canonicalChoice,
       isCorrect
     });
   }
@@ -518,16 +522,25 @@ async function renderCompleteSummary() {
     wrongAttempts: state.wrongAttempts
   });
 
-  if (state.username && state.wrongAttempts === 0 && state.missedDecisions.length === 0) {
+  if (state.username) {
     const activeTrack = state.track;
+    await lastAttemptPromise;
     const summary = await fetchPlayerSummary(state.username, activeTrack);
-    if (summary && state.track === activeTrack && state.screen === 'screen-complete' && summary.decisions_attempted > 0) {
+    if (
+      summary &&
+      state.track === activeTrack &&
+      state.screen === 'screen-complete' &&
+      summary.decisions_attempted > 0
+    ) {
+      const remoteMissed = Math.max(0, summary.decisions_attempted - summary.first_try_correct);
+      const mergedFirstTry = Math.max(0, Math.min(localFirstTry, totalDecisions - remoteMissed));
+      const mergedWrongAttempts = Math.max(state.wrongAttempts, summary.wrong_attempts);
       applyCompleteStats({
         score: state.score,
         maxScore,
-        firstTryCorrect: summary.first_try_correct,
-        totalDecisions: summary.decisions_attempted,
-        wrongAttempts: summary.wrong_attempts
+        firstTryCorrect: mergedFirstTry,
+        totalDecisions,
+        wrongAttempts: mergedWrongAttempts
       });
     }
   }
@@ -557,7 +570,7 @@ export function resetGame() {
   refreshScore();
   background.updateProgress(0, getMaxScore());
   if (state.username) {
-    saveRemoteProgress({ ...createSnapshot(), screen: 'screen-modules' });
+    saveRemoteProgress({ ...createSnapshot(), screen: 'screen-modules' }, { resetRun: true });
   }
   $('level-label').textContent = 'WYBÓR ŚCIEŻKI';
   $('footer-level').textContent = 'SHADOW ACCESS \u00b7 Strażnik Infrastruktury \u00b7 Seargin';

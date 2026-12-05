@@ -56,10 +56,19 @@ router.post('/api/attempts', async (req, res) => {
 
     const result = await pool.query(
       `INSERT INTO answer_attempts (
-         username, track, level_index, question_index, step_index, choice, is_correct
+         username, track, run_number, level_index, question_index, step_index, choice, is_correct
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id, username, track, level_index, question_index, step_index, choice, is_correct, created_at`,
+       VALUES (
+         $1,
+         $2,
+         COALESCE((SELECT run_number FROM user_progress WHERE username = $1 AND track = $2), 1),
+         $3,
+         $4,
+         $5,
+         $6,
+         $7
+       )
+       RETURNING id, username, track, run_number, level_index, question_index, step_index, choice, is_correct, created_at`,
       [
         trimmedUsername,
         normalizedTrack,

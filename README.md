@@ -36,7 +36,7 @@ docker compose down
 
 ## Dostęp techniczny do wyników graczy i statystyk
 
-Baza danych przechowuje konta graczy w tabeli `users` (z kaskadowym usuwaniem `ON DELETE CASCADE`), postęp osobno dla każdej ścieżki w `user_progress` (klucz `username + track`) oraz pełny dziennik wszystkich klikniętych odpowiedzi w `answer_attempts`, na podstawie których widoki SQL wyliczają **skuteczność za pierwszym razem** i **liczbę błędnych prób**. Usunięcie wiersza w `users` (w Adminerze lub przez `DELETE /api/users/:username` z nagłówkiem `X-Admin-Key`) automatycznie usuwa cały postęp i próby danego gracza.
+Baza danych przechowuje konta graczy w tabeli `users` (z kaskadowym usuwaniem `ON DELETE CASCADE`), postęp osobno dla każdej ścieżki w `user_progress` (klucz `username + track` oraz numer podejścia `run_number`) oraz pełny dziennik wszystkich klikniętych odpowiedzi w `answer_attempts`, na podstawie których widoki SQL wyliczają **skuteczność za pierwszym razem** i **liczbę błędnych prób**. Usunięcie wiersza w `users` (w Adminerze lub przez `DELETE /api/users/:username` z nagłówkiem `X-Admin-Key`) automatycznie usuwa cały postęp i próby danego gracza.
 
 ### 1. Przez przeglądarkę (Adminer – `http://localhost:8080`)
 - **System:** `PostgreSQL`
