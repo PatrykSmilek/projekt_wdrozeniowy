@@ -142,6 +142,6 @@ npm run test:e2e
 # 4. Pełny zestaw (unit + contract + PostgreSQL integration + Playwright E2E)
 npm run test:all
 
-# 5. Test dymny uruchomionego stosu Docker Compose (po `docker compose up --build -d`)
+# 5. Smoke test uruchomionego stosu Docker Compose (po `docker compose up --build -d`)
 npm run test:smoke
 ```
