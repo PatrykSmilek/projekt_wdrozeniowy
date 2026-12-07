@@ -99,6 +99,7 @@ projekt_wdrozeniowy/
 └─ backend/
    ├─ Dockerfile
    ├─ package.json
+   ├─ playwright.config.js
    ├─ db/init.sql
    ├─ src/
    │  ├─ server.js
@@ -110,15 +111,37 @@ projekt_wdrozeniowy/
    │     ├─ assets.js
    │     ├─ progress.js
    │     └─ attempts.js
+   ├─ e2e/
+   │  ├─ start-test-server.js
+   │  └─ game.spec.js
    └─ tests/
+      ├─ helpers/testDb.js
       ├─ progress.test.js
-      └─ frontend.test.js
+      ├─ frontend.test.js
+      ├─ db.integration.test.js
+      └─ docker.smoke.test.js
 ```
 
 ## Testy automatyczne
 
+Z katalogu `backend` dostępne są następujące poziomy testów:
+
 ```bash
 cd backend
 npm ci
+
+# 1. Testy jednostkowe, kontrakt HTTP oraz kontrakt HTML <-> JS DOM (bez bazy danych)
 npm test
+
+# 2. Testy integracyjne API + PostgreSQL (używa bazy shadow_access_test z Dockera lub wbudowanego silnika PostgreSQL PGlite)
+npm run test:db
+
+# 3. Testy End-to-End w przeglądarce Chromium (Playwright; jednorazowo: npx playwright install chromium)
+npm run test:e2e
+
+# 4. Pełny zestaw (unit + contract + PostgreSQL integration + Playwright E2E)
+npm run test:all
+
+# 5. Test dymny uruchomionego stosu Docker Compose (po `docker compose up --build -d`)
+npm run test:smoke
 ```

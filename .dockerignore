@@ -3,3 +3,5 @@
 .env
 npm-debug.log*
 .DS_Store
+backend/playwright-report
+backend/test-results

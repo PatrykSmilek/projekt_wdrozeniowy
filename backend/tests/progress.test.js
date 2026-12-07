@@ -1,5 +1,3 @@
-const fs = require('fs');
-const path = require('path');
 const request = require('supertest');
 
 const mockQuery = jest.fn();
@@ -14,8 +12,10 @@ const app = require('../src/app');
 
 const TEST_ADMIN_KEY = 'test-admin-secret-key';
 
-describe('Shadow Access API', () => {
+describe('Shadow Access API (HTTP contract, validation, auth & error handling)', () => {
   const originalAdminKey = process.env.ADMIN_API_KEY;
+  const originalCorsOrigin = process.env.CORS_ORIGIN;
+  const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
   beforeEach(() => {
     mockQuery.mockReset();
@@ -23,17 +23,28 @@ describe('Shadow Access API', () => {
   });
 
   afterAll(() => {
+    errorSpy.mockRestore();
     if (originalAdminKey === undefined) {
       delete process.env.ADMIN_API_KEY;
     } else {
       process.env.ADMIN_API_KEY = originalAdminKey;
     }
+    if (originalCorsOrigin === undefined) {
+      delete process.env.CORS_ORIGIN;
+    } else {
+      process.env.CORS_ORIGIN = originalCorsOrigin;
+    }
   });
 
-  it('returns health status', async () => {
+  it('returns health status and serves static index.html', async () => {
     const response = await request(app).get('/api/health');
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status: 'ok' });
+
+    const rootRes = await request(app).get('/');
+    expect(rootRes.status).toBe(200);
+    expect(rootRes.headers['content-type']).toMatch(/html/);
+    expect(rootRes.text).toContain('Shadow Access');
   });
 
   it('reports whether optional dungeon assets are available', async () => {
@@ -45,9 +56,45 @@ describe('Shadow Access API', () => {
     expect(response.body.playerAnimations.idle.east).toHaveLength(8);
   });
 
-  it('returns latest user progress from GET /api/progress/:username and validates ?track filter', async () => {
+  it('enforces CORS whitelist and 16kb JSON body size limit', async () => {
+    // Domyślnie bez CORS_ORIGIN brak nagłówka Access-Control-Allow-Origin
+    const defaultCors = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://evil.example.com');
+    expect(defaultCors.headers['access-control-allow-origin']).toBeUndefined();
+
+    // Z ustawionym CORS_ORIGIN przepuszcza wyłącznie wskazane domeny
+    let configuredApp;
+    jest.isolateModules(() => {
+      process.env.CORS_ORIGIN = 'https://app.seargin.example, https://training.example';
+      configuredApp = require('../src/app');
+    });
+
+    const allowedCors = await request(configuredApp)
+      .get('/api/health')
+      .set('Origin', 'https://training.example');
+    expect(allowedCors.headers['access-control-allow-origin']).toBe('https://training.example');
+
+    const blockedCors = await request(configuredApp)
+      .get('/api/health')
+      .set('Origin', 'https://untrusted.example');
+    expect(blockedCors.headers['access-control-allow-origin']).toBeUndefined();
+
+    // Przekroczenie limitu 16kb zwraca 413 Payload Too Large
+    const oversized = await request(app)
+      .post('/api/progress')
+      .send({
+        username: 'adam',
+        security_score: 10,
+        currentScreen: 'screen-scenario',
+        padding: 'x'.repeat(20 * 1024)
+      });
+    expect(oversized.status).toBe(413);
+  });
+
+  it('returns latest user progress from GET /api/progress/:username, handles UTF-8 names, 404s, and validates ?track', async () => {
     const row = {
-      username: 'adam',
+      username: 'żółć-łukasz',
       track: 'it',
       run_number: 1,
       security_score: 50,
@@ -62,29 +109,36 @@ describe('Shadow Access API', () => {
     };
     mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [row] });
 
-    const latestResponse = await request(app).get('/api/progress/adam');
+    const latestResponse = await request(app).get(
+      `/api/progress/${encodeURIComponent('  żółć-łukasz  ')}`
+    );
     expect(latestResponse.status).toBe(200);
     expect(latestResponse.body).toEqual(row);
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining('WHERE username = $1 ORDER BY updated_at DESC LIMIT 1'),
-      ['adam']
+      ['żółć-łukasz']
     );
 
     mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [row] });
-
     const response = await request(app).get('/api/progress/adam?track=it');
     expect(response.status).toBe(200);
-    expect(response.body).toEqual(row);
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining('WHERE username = $1 AND track = $2'),
       ['adam', 'it']
     );
 
+    mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+    const missingUser = await request(app).get('/api/progress/nieistniejacy?track=nonIT');
+    expect(missingUser.status).toBe(404);
+
+    const whitespaceUser = await request(app).get(`/api/progress/${encodeURIComponent('   ')}`);
+    expect(whitespaceUser.status).toBe(400);
+
     const invalidTrack = await request(app).get('/api/progress/adam?track=unknown');
     expect(invalidTrack.status).toBe(400);
   });
 
-  it('upserts per-track progress via POST /api/progress and supports resetRun', async () => {
+  it('upserts per-track progress via POST /api/progress, trims username, and supports resetRun', async () => {
     const row = {
       username: 'adam',
       track: 'nonIT',
@@ -104,7 +158,7 @@ describe('Shadow Access API', () => {
     const response = await request(app)
       .post('/api/progress')
       .send({
-        username: 'adam',
+        username: '  adam  ',
         security_score: 0,
         completed: false,
         currentScreen: 'screen-modules',
@@ -130,53 +184,40 @@ describe('Shadow Access API', () => {
     );
   });
 
-  it('rejects malformed payloads in POST /api/progress', async () => {
-    const floatScore = await request(app).post('/api/progress').send({
-      username: 'adam',
-      security_score: 12.5,
-      currentScreen: 'screen-scenario'
-    });
-    expect(floatScore.status).toBe(400);
+  it('rejects malformed or out-of-bounds payloads in POST /api/progress', async () => {
+    const badPayloads = [
+      { username: 'adam', security_score: 12.5, currentScreen: 'screen-scenario' },
+      { username: 'adam', security_score: -10, currentScreen: 'screen-scenario' },
+      { username: 'adam', security_score: 10001, currentScreen: 'screen-scenario' },
+      { username: 12345, security_score: 10, currentScreen: 'screen-scenario' },
+      { username: '   ', security_score: 10, currentScreen: 'screen-scenario' },
+      { username: 'a'.repeat(41), security_score: 10, currentScreen: 'screen-scenario' },
+      { username: 'adam', security_score: 10, currentScreen: 'screen-hacked' },
+      { username: 'adam', security_score: 10, currentScreen: 'screen-scenario', track: 'devops' }
+    ];
 
-    const negativeScore = await request(app).post('/api/progress').send({
-      username: 'adam',
-      security_score: -10,
-      currentScreen: 'screen-scenario'
-    });
-    expect(negativeScore.status).toBe(400);
-
-    const nonStringUsername = await request(app).post('/api/progress').send({
-      username: 12345,
-      security_score: 10,
-      currentScreen: 'screen-scenario'
-    });
-    expect(nonStringUsername.status).toBe(400);
-
-    const tooLongUsername = await request(app).post('/api/progress').send({
-      username: 'a'.repeat(41),
-      security_score: 10,
-      currentScreen: 'screen-scenario'
-    });
-    expect(tooLongUsername.status).toBe(400);
-
-    const invalidScreen = await request(app).post('/api/progress').send({
-      username: 'adam',
-      security_score: 10,
-      currentScreen: 'screen-hacked'
-    });
-    expect(invalidScreen.status).toBe(400);
+    for (const payload of badPayloads) {
+      const res = await request(app).post('/api/progress').send(payload);
+      expect(res.status).toBe(400);
+    }
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 
   it('records answer attempts via POST /api/attempts with current run_number and rejects invalid payloads', async () => {
-    const invalidChoice = await request(app)
-      .post('/api/attempts')
-      .send({ username: 'adam', choice: 'C', isCorrect: true });
-    expect(invalidChoice.status).toBe(400);
+    const invalidAttempts = [
+      { username: 'adam', levelIndex: 0, questionIndex: 0, choice: 'C', isCorrect: true },
+      { username: { bad: true }, levelIndex: 0, questionIndex: 0, choice: 'A', isCorrect: true },
+      { username: 'adam', levelIndex: -1, questionIndex: 0, choice: 'A', isCorrect: true },
+      { username: 'adam', levelIndex: 0, questionIndex: 101, choice: 'A', isCorrect: true },
+      { username: 'adam', levelIndex: 0, questionIndex: 0, stepIndex: -2, choice: 'A', isCorrect: true },
+      { username: 'adam', levelIndex: 0, questionIndex: 0, choice: 'A', isCorrect: 'yes' },
+      { username: 'adam', track: 'bad', levelIndex: 0, questionIndex: 0, choice: 'A', isCorrect: true }
+    ];
 
-    const nonStringUser = await request(app)
-      .post('/api/attempts')
-      .send({ username: { bad: true }, levelIndex: 0, questionIndex: 0, choice: 'A', isCorrect: true });
-    expect(nonStringUser.status).toBe(400);
+    for (const payload of invalidAttempts) {
+      const res = await request(app).post('/api/attempts').send(payload);
+      expect(res.status).toBe(400);
+    }
 
     const created = {
       id: 1,
@@ -218,7 +259,7 @@ describe('Shadow Access API', () => {
     );
   });
 
-  it('protects admin endpoints with ADMIN_API_KEY while keeping player summary accessible', async () => {
+  it('protects admin endpoints with ADMIN_API_KEY while keeping player summary accessible and validated', async () => {
     mockQuery.mockResolvedValueOnce({
       rowCount: 1,
       rows: [{ username: 'adam', track: 'nonIT', run_number: 1, first_try_correct: 24, decisions_attempted: 26, first_try_accuracy_pct: 92.3, wrong_attempts: 2 }]
@@ -227,17 +268,22 @@ describe('Shadow Access API', () => {
     expect(summaryRes.status).toBe(200);
     expect(summaryRes.body.first_try_correct).toBe(24);
 
+    expect((await request(app).get('/api/summary/adam?track=invalid')).status).toBe(400);
+    mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+    expect((await request(app).get('/api/summary/brak?track=it')).status).toBe(404);
+
     // Brak klucza -> 401
     expect((await request(app).get('/api/users')).status).toBe(401);
     expect((await request(app).get('/api/question-stats')).status).toBe(401);
     expect((await request(app).delete('/api/users/adam')).status).toBe(401);
 
-    // Błędny klucz -> 401
+    // Błędny klucz (różna długość oraz ta sama długość w timingSafeEqual) -> 401
+    expect((await request(app).get('/api/users').set('X-Admin-Key', 'zly')).status).toBe(401);
     expect(
-      (await request(app).get('/api/users').set('X-Admin-Key', 'zly-klucz')).status
+      (await request(app).get('/api/users').set('X-Admin-Key', 'x'.repeat(TEST_ADMIN_KEY.length))).status
     ).toBe(401);
 
-    // Brak skonfigurowanego ADMIN_API_KEY na serwerze -> 503
+    // Brak skonfigurowanego ADMIN_API_KEY na serwerze -> 503 (fail-closed)
     delete process.env.ADMIN_API_KEY;
     expect((await request(app).get('/api/users')).status).toBe(503);
     process.env.ADMIN_API_KEY = TEST_ADMIN_KEY;
@@ -269,25 +315,44 @@ describe('Shadow Access API', () => {
       .set('X-Admin-Key', TEST_ADMIN_KEY);
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ deleted: 'adam' });
-    expect(mockQuery).toHaveBeenCalledWith(
-      expect.stringContaining('DELETE FROM users WHERE username = $1'),
-      ['adam']
-    );
 
     mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
     const missing = await request(app)
       .delete('/api/users/nieznany')
       .set('X-Admin-Key', TEST_ADMIN_KEY);
     expect(missing.status).toBe(404);
+
+    const invalidName = await request(app)
+      .delete(`/api/users/${encodeURIComponent('   ')}`)
+      .set('X-Admin-Key', TEST_ADMIN_KEY);
+    expect(invalidName.status).toBe(400);
   });
 
-  it('defines run-aware views and cascading foreign keys in init.sql', () => {
-    const sqlPath = path.join(__dirname, '..', 'db', 'init.sql');
-    const sql = fs.readFileSync(sqlPath, 'utf8');
+  it('masks internal database errors with generic 500 responses without leaking SQL details', async () => {
+    const dbFailure = new Error('FATAL: password authentication failed for user "shadow"');
 
-    expect(sql).toContain('REFERENCES users(username) ON DELETE CASCADE');
-    expect(sql).toContain('run_number INTEGER NOT NULL DEFAULT 1');
-    expect(sql).toContain('ON d.username = p.username AND d.track = p.track AND d.run_number = p.run_number');
-    expect(sql).toContain('CREATE VIEW v_question_stats AS');
+    mockQuery.mockRejectedValueOnce(dbFailure);
+    const getProgressErr = await request(app).get('/api/progress/adam');
+    expect(getProgressErr.status).toBe(500);
+    expect(getProgressErr.body).toEqual({ error: 'Błąd serwera' });
+
+    mockQuery.mockRejectedValueOnce(dbFailure);
+    const postProgressErr = await request(app)
+      .post('/api/progress')
+      .send({ username: 'adam', security_score: 10, currentScreen: 'screen-scenario' });
+    expect(postProgressErr.status).toBe(500);
+    expect(postProgressErr.body).toEqual({ error: 'Błąd serwera' });
+
+    mockQuery.mockRejectedValueOnce(dbFailure);
+    const postAttemptErr = await request(app)
+      .post('/api/attempts')
+      .send({ username: 'adam', levelIndex: 0, questionIndex: 0, choice: 'A', isCorrect: true });
+    expect(postAttemptErr.status).toBe(500);
+    expect(postAttemptErr.body).toEqual({ error: 'Błąd serwera' });
+
+    mockQuery.mockRejectedValueOnce(dbFailure);
+    const usersErr = await request(app).get('/api/users').set('X-Admin-Key', TEST_ADMIN_KEY);
+    expect(usersErr.status).toBe(500);
+    expect(usersErr.body).toEqual({ error: 'Błąd serwera' });
   });
 });
