@@ -1,6 +1,6 @@
 # Shadow Access – Strażnik Infrastruktury
 
-Interaktywna gra edukacyjna o cyberbezpieczeństwie fizycznym i cyfrowym ze ścieżkami dla personelu spoza IT oraz zespołów IT/DevOps, animowanym paskiem postępu w `Phaser 3` oraz bazą `PostgreSQL` z analityką wyników i skuteczności za pierwszym razem.
+Interaktywna gra edukacyjna o cyberbezpieczeństwie fizycznym i cyfrowym ze ścieżkami dla personelu spoza IT oraz personelu IT, animowanym paskiem postępu w `Phaser 3` oraz bazą `PostgreSQL` z analityką wyników i skuteczności za pierwszym razem.
 
 ## Uruchamianie (Docker Compose)
 
